@@ -140,11 +140,13 @@ export default function LeadForm({
       };
   /* The slip look draws each field with `.hp-slip` classes instead of the panel's inline styles. */
   const fieldClass = slip ? "hp-field" : undefined;
+  /* The slip sets Your name and Business name side by side, so the whole form fits a laptop's first screen. */
+  const pairClass = slip ? "hp-field hp-pair" : undefined;
   const inputClass = slip ? "hp-in" : undefined;
 
   return (
     <form onSubmit={submit} className={slip ? "hp-form" : undefined} style={slip ? undefined : { display: "flex", flexDirection: "column", gap: 18 }}>
-      <div className={fieldClass}>
+      <div className={pairClass}>
         {label("Your name")}
         <input
           ref={firstFieldRef}
@@ -158,7 +160,7 @@ export default function LeadForm({
         />
       </div>
 
-      <div className={fieldClass}>
+      <div className={pairClass}>
         {label("Business name")}
         <input
           value={businessName}
@@ -185,7 +187,7 @@ export default function LeadForm({
         />
       </div>
 
-      <div className={fieldClass}>
+      <div className={slip ? "hp-field hp-choose" : undefined}>
         {label("Interested in")}
         <div className={slip ? "hp-plans" : undefined} style={slip ? undefined : { display: "flex", flexDirection: "column", gap: 8 }}>
           {PLANS.map((p) => {
@@ -242,7 +244,7 @@ export default function LeadForm({
 
       {/* The human check. Empty for nearly everyone; a visitor Cloudflare is unsure of
           sees one checkbox here, worded by Cloudflare. */}
-      <div ref={turnstile.containerRef} style={{ marginTop: widgetShown ? 0 : slip ? -15 : -18 }} />
+      <div ref={turnstile.containerRef} style={{ marginTop: widgetShown ? 0 : slip ? -10 : -18 }} />
 
       {error && (
         <p style={{ fontSize: 14, color: "var(--accent-2)", margin: 0 }} role="alert">
