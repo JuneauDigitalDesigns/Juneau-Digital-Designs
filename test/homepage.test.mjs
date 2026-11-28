@@ -166,6 +166,30 @@ test("1 · a phone's hero breathes (Xander, 26 Nov 2026): clear of the navbar, r
     assert.match(css, /@media \(max-width: 980px\) \{[^@]*\.hp-hero-wrap \{ padding-top: 56px; \}[^@]*\.hp-hero \{ row-gap: 56px; \}[^@]*\.hp-beats \{ margin-bottom: 32px;/);
 });
 
+test("1 · the whole hero form fits a laptop's first screen (Xander, 28 Nov 2026: \"the bottom of the lead form is cut off\")", () => {
+    // Measured before the fix: the slip was 894px tall and started 51px under a 69px navbar, so its
+    // bottom fell 294px below a 1280x720 window, and below every laptop height up to 1536x864. These
+    // are the levers that bring it to ~610px; a browser measures the rest (see the PR).
+    const form = read("app/components/lead/LeadForm.tsx");
+    // The space above the hero shrinks with the window's height, never below 12px.
+    assert.match(css, /\.hp-hero-wrap \{ padding-block: clamp\(12px, calc\(100svh - \d+px\), 64px\)/);
+    // Your name and Business name share a row on the slip; they stack again on a phone.
+    assert.match(form, /const pairClass = slip \? "hp-field hp-pair"/);
+    assert.equal((form.match(/<div className=\{pairClass\}>/g) || []).length, 2, "two fields share the row");
+    assert.ok(
+        form.indexOf("<div className={pairClass}>") < form.indexOf('label("Your name")') &&
+            form.indexOf('label("Business name")') < form.indexOf('label("Best number'),
+        "the pair is Your name and Business name",
+    );
+    assert.match(css, /\.hp-form > \.hp-pair \{ grid-column: auto; \}/);
+    assert.match(css, /@media \(max-width: 560px\) \{\s*\.hp-form \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+    // The hidden human check cancels exactly one gap of the slip's grid, or a blank strip opens
+    // above Send whenever Cloudflare shows nothing (which is nearly always).
+    const gap = Number(css.match(/\.hp-form \{[^}]*\bgap: (\d+)px/)[1]);
+    const cancel = Number(form.match(/widgetShown \? 0 : slip \? -(\d+)/)[1]);
+    assert.equal(cancel, gap, "the human check's negative margin matches the slip's gap");
+});
+
 test("1 · the h1 names the service, and is the page's only one (Xander, 24 Nov 2026, option C)", () => {
     const h1s = [...home.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => prose(m[1].replace(/<[^>]+>/g, "")).trim());
     assert.deepEqual(h1s, ["Website design and AI receptionist for local service businesses."]);
