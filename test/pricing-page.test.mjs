@@ -53,11 +53,11 @@ test("the website-only Starter card claims nothing about the phone", () => {
 
 test("the website Starter's button is gated on the checkout being configured, never hardcoded live", () => {
   const card = websiteCard();
-  // F14: inactive "Coming soon" until the $97 checkout exists, then the self-serve "Start with
-  // Starter" at /start?plan=website. The gate is a flag, so the button can never be live while
-  // the price is unset and the sale would 400 — but it is no longer pinned off either.
+  // F14: inactive "Coming soon" until the $97 checkout exists, then the self-serve "Get started"
+  // at /start?plan=website. The gate is a flag, so the button can never be live while the price is
+  // unset and the sale would 400 — but it is no longer pinned off either.
   assert.match(card, /checkout: websiteCheckoutReady \? "website" : null/);
-  assert.match(card, /cta: websiteCheckoutReady \? "Start with Starter" : "Coming soon"/);
+  assert.match(card, /cta: websiteCheckoutReady \? "Get started" : "Coming soon"/);
   assert.doesNotMatch(card, /checkout: null/, "the website button must not be pinned inactive any more");
   // The inactive rendering still has to exist for the unconfigured state.
   assert.match(pricing, /pricing-cta-off" disabled/);
