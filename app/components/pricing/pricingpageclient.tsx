@@ -25,7 +25,7 @@ const minutes = (s: PlanSchedule) => s.callMinutes?.toLocaleString("en-US") ?? "
 const overageRate = (s: PlanSchedule) => `$${(s.overagePerMinute ?? 0.2).toFixed(2)}`;
 
 /** Where a plan button goes. `null`: the plan has no sign-up flow yet, so its button is inactive. */
-type Checkout = "starter" | "growth" | "enterprise" | null;
+type Checkout = "website" | "starter" | "growth" | "enterprise" | null;
 
 type CardItem = {
     text: string;
@@ -67,8 +67,13 @@ type PlanCard = {
  *    plus". Minutes are a footnote, never a headline.
  *
  * The tier lines match the sales tool's plan cards (D2), so the page and the call say the same.
+ *
+ * `websiteCheckoutReady` is F14 made automatic: the website Starter's button stays the inactive
+ * "Coming soon" until a $97 checkout actually exists, then reads "Start with Starter" and points
+ * at `/start?plan=website`. The server decides it from whether the website plan has a Stripe
+ * monthly price configured, so the button can never be live while the sale would fail.
  */
-function planCards(leadTextsLive: boolean): PlanCard[] {
+function planCards(leadTextsLive: boolean, websiteCheckoutReady: boolean): PlanCard[] {
     const starter = SCHEDULES.starter;
     const growth = SCHEDULES.growth;
     return [
@@ -84,10 +89,14 @@ function planCards(leadTextsLive: boolean): PlanCard[] {
                 { text: "Client portal to check your site and your web leads" },
             ],
             foot: ["Website only. We leave your phone alone."],
-            /* Xander, 24 Nov 2026: "wait until it has a flow it can connect to." The button stays
-               inactive until the $97 sign-up flow exists, then it reads "Start with Starter". */
-            checkout: null,
-            cta: "Coming soon",
+            /* Xander, 24 Nov 2026 (F14): "wait until it has a flow it can connect to." The button
+               stays the inactive "Coming soon" until the $97 checkout exists — i.e. until the
+               website plan has a Stripe monthly price configured (`websiteCheckoutReady`) — then it
+               reads "Start with Starter" and runs the same self-serve funnel every other plan does.
+               Both words are approved verbatim; the gate flips itself, so the button is never live
+               while `/api/checkout` would refuse the sale for a missing price. */
+            checkout: websiteCheckoutReady ? "website" : null,
+            cta: websiteCheckoutReady ? "Start with Starter" : "Coming soon",
             pill: "Starter",
             highlighted: false,
         },
@@ -156,14 +165,20 @@ const ENTERPRISE_ITEMS = [
 
 const POINT_ICONS: Icon[] = [Browser, ShieldCheck, CalendarCheck];
 
-export default function PricingPageClient({ leadTextsLive }: { leadTextsLive: boolean }) {
+export default function PricingPageClient({
+    leadTextsLive,
+    websiteCheckoutReady,
+}: {
+    leadTextsLive: boolean;
+    websiteCheckoutReady: boolean;
+}) {
     const [loadingPlan, setLoadingPlan] = useState<Checkout>(null);
     /** The card a phone shows. Desktop shows all three and ignores it. Opens on the most popular. */
     const [activePlan, setActivePlan] = useState<PlanCard["key"]>("growth");
     const [enterpriseOpen, setEnterpriseOpen] = useState(false);
     const [openFaqs, setOpenFaqs] = useState<ReadonlySet<number>>(new Set());
 
-    const cards = planCards(leadTextsLive);
+    const cards = planCards(leadTextsLive, websiteCheckoutReady);
     const enterprise = SCHEDULES.enterprise;
     const liveFaqIndex = PRICING_FAQS.findIndex((f) => f.id === LIVE_FAQ_ID);
 

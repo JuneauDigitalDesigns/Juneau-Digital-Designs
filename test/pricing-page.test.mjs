@@ -51,11 +51,24 @@ test("the website-only Starter card claims nothing about the phone", () => {
   assert.match(card, /Website only\. We leave your phone alone\./);
 });
 
-test("the website Starter's button stays inactive until it has a sign-up flow", () => {
+test("the website Starter's button is gated on the checkout being configured, never hardcoded live", () => {
   const card = websiteCard();
-  assert.match(card, /checkout: null/);
-  assert.match(card, /cta: "Coming soon"/);
+  // F14: inactive "Coming soon" until the $97 checkout exists, then the self-serve "Start with
+  // Starter" at /start?plan=website. The gate is a flag, so the button can never be live while
+  // the price is unset and the sale would 400 — but it is no longer pinned off either.
+  assert.match(card, /checkout: websiteCheckoutReady \? "website" : null/);
+  assert.match(card, /cta: websiteCheckoutReady \? "Start with Starter" : "Coming soon"/);
+  assert.doesNotMatch(card, /checkout: null/, "the website button must not be pinned inactive any more");
+  // The inactive rendering still has to exist for the unconfigured state.
   assert.match(pricing, /pricing-cta-off" disabled/);
+});
+
+test("the server page reads the website checkout readiness from the Stripe price and passes it in", () => {
+  // Same source `/api/checkout` refuses an unconfigured sale from, so the button and the sale
+  // can never disagree.
+  assert.match(page, /getPlan\("website"\)/);
+  assert.match(page, /monthlyPriceIdFor\(/);
+  assert.match(page, /websiteCheckoutReady=\{websiteCheckoutReady\(\)\}/);
 });
 
 test("today's Starter is renamed and keeps its checkout", () => {
