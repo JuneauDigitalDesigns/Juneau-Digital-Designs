@@ -27,13 +27,15 @@ import { DEMO_TEL } from "@/app/data/demo-line";
  * styled by `.hp-slip` in globals.css. The words, fields and behaviour are identical in both.
  */
 
-/* The hints were written before the 2026-10 reprice and said the opposite of the product
-   twice: that Starter has no receptionist, and that its leads arrive by email. Every plan
-   has the receptionist and every lead lands in the portal; what Growth adds is the
-   callback, the calendar and texting (copy batch H5, 2026-11-25: the pipeline moved down to
-   Starter + AI). The `starter` option's name is PLAN_LABELS', never the id: the id `starter`
-   is shown as "Starter + AI Receptionist". */
-const PLANS: { slug: "starter" | "growth" | "enterprise"; label: string; hint: string }[] = [
+/* The four public plans, matching /pricing's lineup since 24 Nov 2026. `website` is the $97
+   website-only Starter (no receptionist; web leads land in the portal, D9) and `starter` is the
+   $297 Starter + AI Receptionist — both take their name from PLAN_LABELS, never the id, so the two
+   "Starter" names read exactly as the pricing cards do. The lead API already accepts `website`
+   (coercePlan). The hints are short descriptors of what each tier adds; Growth adds the callback,
+   the calendar and texting (copy batch H5, 2026-11-25: the pipeline moved down to Starter + AI).
+   NOTE: the `website` hint below is DRAFT wording pending Xander's sign-off. */
+const PLANS: { slug: "website" | "starter" | "growth" | "enterprise"; label: string; hint: string }[] = [
+  { slug: "website", label: PLAN_LABELS.website.name, hint: "Website, web leads in your portal" },
   { slug: "starter", label: PLAN_LABELS.starter.name, hint: "Site, receptionist, lead inbox" },
   { slug: "growth", label: "Growth", hint: "+ callbacks, calendar and texting" },
   { slug: "enterprise", label: "Enterprise", hint: "Multiple locations" },

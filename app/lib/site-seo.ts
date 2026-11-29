@@ -187,9 +187,11 @@ export function organizationJsonLd() {
     };
 }
 
-/** The three public plans as offers, priced from Schedule A so a price change reaches this too. */
+/** The four public plans as offers, priced from Schedule A so a price change reaches this too. */
 export function plansJsonLd() {
-    const plans = (["starter", "growth", "enterprise"] as const).map((slug) => SCHEDULES[slug]);
+    // `website` (the $97 Starter) joined the public lineup on 24 Nov 2026 and shows on /pricing as
+    // its own card, so it belongs in the page's structured data alongside the other three.
+    const plans = (["website", "starter", "growth", "enterprise"] as const).map((slug) => SCHEDULES[slug]);
     return {
         "@context": "https://schema.org",
         "@type": "Service",
