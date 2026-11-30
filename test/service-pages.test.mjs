@@ -228,13 +228,15 @@ test("/crm: the inbox, the text to your phone, and /pricing's Growth lines", () 
 test("/orlando: Florida in the intro and the data only; no in-person offer; three real town pages", () => {
     says(orlando, [
         "I'm Xander Juneau. I live in Winter Garden, Florida, and I work with the local trades in and around Orlando.",
-        "A 407 number, answered by the person who builds your site.",
+        "A local number, answered by the person who builds your site.",
         "We build you a website that gets you found and noticed. Then we go a step further and replace your voicemail with a 24/7 receptionist. Every lead lands in one place.",
         "Listed on the site, with a page for a town when there's something real to say about it.",
     ], "/orlando");
     assert.doesNotMatch(copy(orlando), /in person|come to you/i, "Xander doesn't meet clients in person");
     for (const slug of ["winter-park", "maitland", "oviedo"]) assert.match(towns, new RegExp(`slug: "${slug}"`));
-    assert.match(read("app/data/contact.ts"), /phoneDisplay: "\(407\)/, "the page says it's a 407 number");
+    // The public business line (the new Twilio number) since the agency receptionist went live
+    // (agency-receptionist, Nov 2026). It's still a local Central Florida number (689 overlays 407).
+    assert.match(read("app/data/contact.ts"), /phoneDisplay: "\(689\) 388-7761"/, "the page shows the business line");
 
     const data = JSON.stringify(seo.orlandoJsonLd());
     assert.match(data, /"areaServed":\{"@type":"City","name":"Orlando","containedInPlace":\{"@type":"State","name":"Florida"\}\}/);
