@@ -69,9 +69,9 @@ type PlanCard = {
  * The tier lines match the sales tool's plan cards (D2), so the page and the call say the same.
  *
  * `websiteCheckoutReady` is F14 made automatic: the website Starter's button stays the inactive
- * "Coming soon" until a $97 checkout actually exists, then reads "Start with Starter" and points
- * at `/start?plan=website`. The server decides it from whether the website plan has a Stripe
- * monthly price configured, so the button can never be live while the sale would fail.
+ * "Coming soon" until a $97 checkout actually exists, then reads "Get started" and points at
+ * `/start?plan=website`. The server decides it from whether the website plan has a Stripe monthly
+ * price configured, so the button can never be live while the sale would fail.
  */
 function planCards(leadTextsLive: boolean, websiteCheckoutReady: boolean): PlanCard[] {
     const starter = SCHEDULES.starter;
@@ -92,11 +92,12 @@ function planCards(leadTextsLive: boolean, websiteCheckoutReady: boolean): PlanC
             /* Xander, 24 Nov 2026 (F14): "wait until it has a flow it can connect to." The button
                stays the inactive "Coming soon" until the $97 checkout exists — i.e. until the
                website plan has a Stripe monthly price configured (`websiteCheckoutReady`) — then it
-               reads "Start with Starter" and runs the same self-serve funnel every other plan does.
-               Both words are approved verbatim; the gate flips itself, so the button is never live
-               while `/api/checkout` would refuse the sale for a missing price. */
+               reads "Get started" and runs the same self-serve funnel every other plan does. The
+               gate flips itself, so the button is never live while `/api/checkout` would refuse the
+               sale for a missing price. (CTA wording "Get started", uniform across the cards:
+               Xander, 29 Nov 2026, replacing the per-plan "Start with …".) */
             checkout: websiteCheckoutReady ? "website" : null,
-            cta: websiteCheckoutReady ? "Start with Starter" : "Coming soon",
+            cta: websiteCheckoutReady ? "Get started" : "Coming soon",
             pill: "Starter",
             highlighted: false,
         },
@@ -122,7 +123,7 @@ function planCards(leadTextsLive: boolean, websiteCheckoutReady: boolean): PlanC
             ],
             foot: [`${minutes(starter)} AI minutes per month included`, `Extra minutes ${overageRate(starter)} each`],
             checkout: "starter",
-            cta: "Start with Starter + AI",
+            cta: "Get started",
             pill: "+ AI",
             highlighted: false,
         },
@@ -146,7 +147,7 @@ function planCards(leadTextsLive: boolean, websiteCheckoutReady: boolean): PlanC
             ],
             foot: [`${minutes(growth)} AI minutes per month included`, `Extra minutes ${overageRate(growth)} each`],
             checkout: "growth",
-            cta: "Start with Growth",
+            cta: "Get started",
             pill: "Growth",
             highlighted: true,
         },
@@ -387,7 +388,7 @@ export default function PricingPageClient({
                                         className="btn ghost pricing-ent-cta"
                                         style={{ cursor: loadingPlan ? "wait" : "pointer" }}
                                     >
-                                        {loadingPlan === "enterprise" ? "Redirecting…" : "Start with Enterprise"}
+                                        {loadingPlan === "enterprise" ? "Redirecting…" : "Get started"}
                                     </button>
                                 </div>
                             </div>

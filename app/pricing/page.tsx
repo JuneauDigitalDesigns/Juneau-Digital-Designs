@@ -10,8 +10,8 @@ export const metadata: Metadata = pageMetadata("/pricing", "Pricing | Juneau Dig
 /**
  * Does the $97 website Starter have a Stripe monthly price to sell against?
  *
- * F14: its button is the inactive "Coming soon" until the checkout exists, then "Start with
- * Starter". "Exists" means `/api/checkout` would actually open a Session — it reads the same
+ * F14: its button is the inactive "Coming soon" until the checkout exists, then the live
+ * "Get started". "Exists" means `/api/checkout` would actually open a Session — it reads the same
  * `getPlan`/`monthlyPriceIdFor` and refuses with a 400 when the price env is unset. Reading it
  * here keeps the two in step: the button goes live exactly when, and only when, the sale can
  * complete. The website plan is new-signings only, so nothing else turns this on.
