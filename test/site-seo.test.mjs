@@ -97,9 +97,10 @@ test("the portal, sign-in included, is kept out of search results", () => {
 
 test("the plan offers carry Schedule A's names and prices", () => {
     const offers = plansJsonLd().offers;
+    // The four public plans, website ($97 Starter) first, as /pricing shows them.
     assert.deepEqual(
         offers.map((o) => [o.name, o.price]),
-        ["starter", "growth", "enterprise"].map((s) => [SCHEDULES[s].name, SCHEDULES[s].monthlyPrice]),
+        ["website", "starter", "growth", "enterprise"].map((s) => [SCHEDULES[s].name, SCHEDULES[s].monthlyPrice]),
     );
 });
 
