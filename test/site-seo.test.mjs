@@ -107,7 +107,8 @@ test("the plan offers carry Schedule A's names and prices", () => {
 test("the organization data uses the footer's phone and email", () => {
     const org = organizationJsonLd()["@graph"][0];
     assert.equal(org.email, CONTACT.email);
-    assert.equal(org.telephone, "+14079847493");
+    // The public business line (Twilio) since the agency receptionist went live (agency-receptionist, Nov 2026).
+    assert.equal(org.telephone, "+16893887761");
 });
 
 test("FAQ markup carries every question /faq prints, the new answering-service one included", () => {

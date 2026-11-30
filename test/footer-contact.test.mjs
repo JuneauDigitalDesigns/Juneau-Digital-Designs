@@ -18,9 +18,11 @@ import { CONTACT } from "../app/data/contact.ts";
 const INVISIBLE = /[​-‏‪-‮⁠-⁤﻿]/;
 
 test("the number and email are the clean values, exactly", () => {
+    // The public business line (Twilio) since the agency receptionist went live: it rings
+    // Xander's cell first, AI on no-answer (agency-receptionist, Nov 2026).
     assert.deepEqual(CONTACT, {
-        phoneDisplay: "(407) 984-7493",
-        phoneHref: "tel:+14079847493",
+        phoneDisplay: "(689) 388-7761",
+        phoneHref: "tel:+16893887761",
         email: "support@juneaudigitaldesigns.com",
         emailHref: "mailto:support@juneaudigitaldesigns.com",
     });

@@ -131,6 +131,30 @@ export async function leadIdForCall(callId: string): Promise<string | null> {
   return getRedis().get<string>(leadByCallKey(callId));
 }
 
+/**
+ * Claim a call for a single lead, once (SET NX on the reverse index).
+ *
+ * The demo path (`leadIdForCall` then `enqueueLead`) is a check-then-set: fine for the demo,
+ * where a human later promotes the card. The agency receptionist (`/api/lead/business-call`)
+ * creates the lead itself, so two concurrent Retell deliveries of the same `call_analyzed`
+ * could both pass a GET and double-create. SET NX closes that race: the first delivery wins the
+ * key and may enqueue; every retry finds it already set and is ignored. Returns true to the
+ * winner only.
+ *
+ * `enqueueLead` re-sets this same key (to the same lead id) when it stores the lead, which is a
+ * harmless idempotent write. If the enqueue then fails, the caller releases the claim with
+ * `releaseLeadForCall` so a Retell retry can try again rather than being mistaken for a dupe.
+ */
+export async function claimLeadForCall(callId: string, leadId: string): Promise<boolean> {
+  const res = await getRedis().set(leadByCallKey(callId), leadId, { nx: true });
+  return res === "OK";
+}
+
+/** Release a claim whose lead never stored (the enqueue threw), so a retry isn't swallowed. */
+export async function releaseLeadForCall(callId: string): Promise<void> {
+  await getRedis().del(leadByCallKey(callId));
+}
+
 /** Upsert a demo-call record. Idempotent — a redelivered webhook overwrites in place. */
 export async function upsertDemoCall(rec: DemoCall): Promise<void> {
   const r = getRedis();

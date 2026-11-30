@@ -17,7 +17,7 @@ export const metadata: Metadata = pageMetadata("/orlando", ORLANDO_TITLE, ORLAND
  * pins it.
  *
  * What makes it local is true: he lives in Winter Garden (as /about says), the business number is
- * a 407 number and he answers it himself, and every client site gets a page per town it works in,
+ * a local Central Florida number he's rung on first, and every client site gets a page per town it works in,
  * shown with a real demo site's town pages. He doesn't meet clients in person, so nothing offers
  * to. Unlike the trade and service pages, this page may name Florida (his call, 24 Nov 2026), in
  * the intro and in its structured data. No client, town or result is claimed.
@@ -72,7 +72,7 @@ export default function OrlandoPage() {
                                 <SvcIcon name="phone" className="svc-ringer" />
                                 <span className="svc-dial-n">{CONTACT.phoneDisplay.replace(" ", " ")}</span>
                             </a>
-                            <p>A 407 number, answered by the person who builds your site.</p>
+                            <p>A local number, answered by the person who builds your site.</p>
                         </div>
                     </div>
                 </div>

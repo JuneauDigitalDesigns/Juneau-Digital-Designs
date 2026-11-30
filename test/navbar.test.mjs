@@ -33,7 +33,8 @@ test("exactly one filled button in the bar, and it is the phone number", () => {
 test("the call button dials the contact number, not the demo line", () => {
   assert.match(nav, /href=\{CONTACT\.phoneHref\}/, "the call button does not use the contact number");
   assert.match(nav, /\{CONTACT\.phoneDisplay\}/, "the call button does not show the number");
-  assert.equal(CONTACT.phoneHref, "tel:+14079847493");
+  // The public business line (Twilio) since the agency receptionist went live (agency-receptionist, Nov 2026).
+  assert.equal(CONTACT.phoneHref, "tel:+16893887761");
   // The demo line is a different number for a different job; it belongs in the page asks.
   assert.doesNotMatch(nav, /DEMO_TEL/, "the nav is dialling the demo line");
 });
