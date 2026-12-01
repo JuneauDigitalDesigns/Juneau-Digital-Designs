@@ -192,6 +192,7 @@ const settings = (smsCampaign, smsConsent) =>
             smsCampaign,
             smsConsentCopy: smsCampaign === "v1" ? SMS_CONSENT_V1 : SMS_CONSENT_V2,
             agreements: [],
+            reviewFunnel: { url: "https://arthurs-plumbing.vercel.app/review", svg: "<svg aria-hidden='true'></svg>" },
         }),
     );
 const textOf = (html) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
