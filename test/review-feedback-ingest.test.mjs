@@ -149,6 +149,39 @@ test("a filled honeypot gets a 200 and writes nothing", async () => {
     assert.equal((await listFeedback(ACCT, SLUG)).length, 0);
 });
 
+/* ── body size cap ──────────────────────────────────────────────────────────── */
+
+// A chunked body carries no content-length, so the header pre-check can't catch it; the route
+// meters the stream itself and must stop reading once it passes the cap.
+const chunkedPost = (text, token = TOKEN) =>
+    feedbackPOST(
+        new Request("https://www.juneaudigitaldesigns.com/api/ingest/review-feedback", {
+            method: "POST",
+            headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+            body: new ReadableStream({
+                start(controller) {
+                    controller.enqueue(new TextEncoder().encode(text));
+                    controller.close();
+                },
+            }),
+            duplex: "half",
+        }),
+    );
+
+test("an oversize body with no content-length is capped and refused with 413", async () => {
+    const huge = JSON.stringify({ stars: 2, message: "x".repeat(20 * 1024) });
+    assert.equal((await chunkedPost(huge)).status, 413);
+    assert.equal((await listFeedback(ACCT, SLUG)).length, 0, "nothing oversized was stored");
+});
+
+test("a valid body with no content-length is still read and stored", async () => {
+    const res = await chunkedPost(JSON.stringify({ stars: 3, message: "streamed fine" }));
+    assert.equal(res.status, 200);
+    const all = await listFeedback(ACCT, SLUG);
+    assert.equal(all.length, 1);
+    assert.equal(all[0].message, "streamed fine");
+});
+
 /* ── the store being down ───────────────────────────────────────────────────── */
 
 test("a down store reads as 503 (ours), not 401 (the caller's)", async () => {

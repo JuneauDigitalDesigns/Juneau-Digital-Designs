@@ -51,16 +51,20 @@ function FeedbackCard({
     item,
     slug,
     onRead,
+    onReadFailed,
 }: {
     item: ReviewFeedbackView;
     slug: string;
     onRead: (id: string) => void;
+    onReadFailed: (id: string) => void;
 }) {
     const [read, setRead] = useState(Boolean(item.readAt));
     const [saving, setSaving] = useState(false);
 
     async function markRead() {
         // Shown read at once; put back if the write fails, the way the Inbox treats read state.
+        // The parent's unread count moves optimistically too, so on failure it has to be reverted
+        // alongside the card — otherwise the header count and this card's "New" badge disagree.
         setRead(true);
         setSaving(true);
         onRead(item.feedbackId);
@@ -73,6 +77,7 @@ function FeedbackCard({
             if (!res.ok) throw new Error();
         } catch {
             setRead(false);
+            onReadFailed(item.feedbackId);
         } finally {
             setSaving(false);
         }
@@ -205,6 +210,13 @@ export default function ReviewsSection({
                         item={item}
                         slug={slug}
                         onRead={(id) => setReadIds((s) => new Set(s).add(id))}
+                        onReadFailed={(id) =>
+                            setReadIds((s) => {
+                                const next = new Set(s);
+                                next.delete(id);
+                                return next;
+                            })
+                        }
                     />
                 ))}
             </div>

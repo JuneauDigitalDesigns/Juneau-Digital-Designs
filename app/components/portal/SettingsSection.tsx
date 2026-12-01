@@ -910,10 +910,16 @@ function QrSection({ funnel }: { funnel: { url: string; svg: string } }) {
     function print() {
         const w = window.open("", "_blank", "noopener,noreferrer,width=480,height=640");
         if (!w) return; // Popup blocked — Download is the fallback.
+        // The URL comes from the site's own domain, but it still gets escaped before it goes into
+        // the popup's HTML — a domain with an HTML metacharacter in it shouldn't be able to break
+        // out of the <p>. (The SVG is generated server-side by the QR library, not user text.)
+        const safeUrl = funnel.url.replace(/[&<>"']/g, (c) =>
+            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string,
+        );
         w.document.write(
             `<!doctype html><html><head><title>Review QR code</title>` +
                 `<style>body{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:system-ui,sans-serif;gap:16px}svg{width:260px;height:260px}p{font-size:14px;color:#333;word-break:break-all;text-align:center;max-width:300px}</style>` +
-                `</head><body>${funnel.svg}<p>${funnel.url}</p>` +
+                `</head><body>${funnel.svg}<p>${safeUrl}</p>` +
                 `<script>window.onload=function(){window.focus();window.print();}<\/script>` +
                 `</body></html>`,
         );
