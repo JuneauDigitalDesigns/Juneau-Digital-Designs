@@ -1,4 +1,4 @@
-import { PLAN_LABELS } from "@jdd/schema";
+import { PLAN_LABELS, vercelAppHost } from "@jdd/schema";
 import type {
     FeatureAvailability,
     PortalFeature,
@@ -92,6 +92,10 @@ export const PORTAL_TABS = [
         href: "analytics",
         feature: ["traffic", "performance"],
     },
+    // Private feedback from the client's review funnel. Ungated (`feature: null`): every tier
+    // gets the public `/review` page, so every client can receive feedback through it — there is
+    // no plan on which this tab has nothing it could show.
+    { id: "reviews", label: "Reviews", shortLabel: "Reviews", href: "reviews", feature: null },
     { id: "settings", label: "Settings", shortLabel: "Settings", href: "settings", feature: null },
     { id: "support", label: "Support", shortLabel: "Support", href: "support", feature: null },
 ] as const satisfies ReadonlyArray<{
@@ -171,7 +175,7 @@ export function tabAvailability(
 export const MOBILE_BAR_TABS = ["overview", "calls", "customers", "calendar"] as const satisfies
     ReadonlyArray<PortalTabId>;
 
-export const MOBILE_MORE_TABS = ["analytics", "settings", "support"] as const satisfies
+export const MOBILE_MORE_TABS = ["analytics", "reviews", "settings", "support"] as const satisfies
     ReadonlyArray<PortalTabId>;
 
 /**
@@ -293,4 +297,30 @@ export function upgradeHref(slug: string, site?: Pick<PortalSiteProps, "plan" | 
 /** Where "Add the AI receptionist" goes: the website plan's one upgrade. */
 export function addReceptionistHref(slug: string): string {
     return `/terms/accept?plan=starter&upgrade=${encodeURIComponent(slug)}`;
+}
+
+/**
+ * The review funnel's public page for a site — the URL its QR code encodes and its Settings card
+ * offers to copy: `https://<live host>/review`.
+ *
+ * The host is the same one the rest of the portal treats as the site's public address:
+ * `canonical` when it is set (the custom domain once attached, otherwise the `.vercel.app` URL it
+ * was stored as), falling back to the derived `.vercel.app` host for a site whose canonical has
+ * not been recorded yet. `vercelAppHost` is the shared derivation (`@jdd/schema`), used so this
+ * agrees with the host onboarding points the site at rather than re-deriving the rule here.
+ */
+export function reviewFunnelUrl(site: Pick<PortalSiteProps, "slug" | "canonical">): string {
+    const host = publicHostOf(site.canonical) ?? `${vercelAppHost(site.slug)}.vercel.app`;
+    return `https://${host}/review`;
+}
+
+/** Bare host from a canonical URL, tolerating a value stored without a scheme; null when empty. */
+function publicHostOf(canonical: string | null): string | null {
+    const raw = canonical?.trim();
+    if (!raw) return null;
+    try {
+        return new URL(raw).hostname.toLowerCase() || null;
+    } catch {
+        return raw.replace(/^https?:\/\//, "").split("/")[0].toLowerCase() || null;
+    }
 }

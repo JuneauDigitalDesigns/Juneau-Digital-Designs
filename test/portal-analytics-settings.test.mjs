@@ -24,17 +24,19 @@ const analytics = await import("../app/lib/portal-analytics.ts");
 /* ── nav ─────────────────────────────────────────────────────────────────── */
 
 // "Overview" became "Home" on 2026-11-19 (Xander, mobile app rework), on phones and desktop.
-test("the tabs are Home, Inbox, Customers, Calendar, Analytics, Settings, Support", () => {
+// Reviews (the review-funnel feedback tab) was added 2026-11-30, ungated, after Analytics.
+test("the tabs are Home, Inbox, Customers, Calendar, Analytics, Reviews, Settings, Support", () => {
   assert.deepEqual(
     types.PORTAL_TABS.map((t) => t.label),
-    ["Home", "Inbox", "Customers", "Calendar", "Analytics", "Settings", "Support"],
+    ["Home", "Inbox", "Customers", "Calendar", "Analytics", "Reviews", "Settings", "Support"],
   );
 });
 
 test("the phone bar holds four tabs plus More, and More holds the rest", () => {
   // 2026-11-19: Home · Inbox · Customers · Calendar · More; Analytics moved behind More.
+  // 2026-11-30: Reviews joined the More list alongside Analytics/Settings/Support.
   assert.deepEqual([...types.MOBILE_BAR_TABS], ["overview", "calls", "customers", "calendar"]);
-  assert.deepEqual([...types.MOBILE_MORE_TABS], ["analytics", "settings", "support"]);
+  assert.deepEqual([...types.MOBILE_MORE_TABS], ["analytics", "reviews", "settings", "support"]);
   const all = [...types.MOBILE_BAR_TABS, ...types.MOBILE_MORE_TABS].sort();
   assert.deepEqual(all, types.PORTAL_TABS.map((t) => t.id).sort(), "every tab is reachable on a phone");
 });

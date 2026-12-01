@@ -22,6 +22,7 @@ import {
     Users,
     CalendarBlank,
     Plus,
+    Star,
 } from "@phosphor-icons/react";
 import TourController, { launchTour } from "./tour/TourController";
 import type { TourState } from "@/app/lib/portal-tour-seen";
@@ -61,6 +62,7 @@ const TAB_ICON = {
     customers: Users,
     calendar: CalendarBlank,
     analytics: TrendUp,
+    reviews: Star,
     settings: Gear,
     support: Lifebuoy,
 } as const satisfies Record<PortalTabId, typeof ChartPieSlice>;

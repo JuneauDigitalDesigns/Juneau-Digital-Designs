@@ -39,6 +39,7 @@ import { HELP_MENU } from "./tour/steps";
  */
 const ICON: Partial<Record<PortalTabId, { Icon: typeof Gear; tint: string }>> = {
     analytics: { Icon: TrendUp, tint: "#7c3aed" },
+    reviews: { Icon: Star, tint: "#d97706" },
     settings: { Icon: Gear, tint: "#64748b" },
     support: { Icon: Lifebuoy, tint: "#0891b2" },
 };
