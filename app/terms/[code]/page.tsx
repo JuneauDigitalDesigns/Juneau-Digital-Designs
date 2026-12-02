@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { lookupAgreementLink } from "@/app/lib/agree-link-limit";
 import { smsConsentCopy } from "@/app/lib/sms-consent-text";
+import { consentNamesLeadTexts } from "@/app/lib/text-alerts-choice.mjs";
 import AgreeLinkClient, { AgreeDone, AgreeInactive } from "@/app/components/agreement/AgreeLinkClient";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,10 @@ export default async function AgreePage({ params }: { params: Promise<{ code: st
                         signerLine={`Signer: ${view.order.client.contactName}, ${view.order.client.contactTitle}, ${view.order.client.legalName}`}
                         email={view.order.client.email}
                         smsConsentCopy={smsConsentCopy()}
-                        hasReceptionist={view.order.plan !== "website" && view.order.receptionistMode !== "declined"}
+                        offersTextAlerts={
+                            (view.order.plan !== "website" && view.order.receptionistMode !== "declined") ||
+                            consentNamesLeadTexts(smsConsentCopy().version)
+                        }
                     />
                 )}
             </article>

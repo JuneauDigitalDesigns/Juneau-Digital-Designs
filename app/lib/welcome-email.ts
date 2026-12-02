@@ -155,8 +155,6 @@ export async function sendWelcomeEmail(data: WelcomeEmailData): Promise<void> {
  */
 function textAlertsPanel(webOnly: boolean): string {
   if (ownerTextCampaign() === "v1") return "";
-  // D9 (2026-11-24): a website-only site's owner gets no lead texts, so none is offered.
-  if (webOnly) return "";
   const raw = process.env.TWILIO_NOTIFICATION_NUMBER?.trim();
   const e164 = raw ? normalizeE164(raw) : null;
   const number = e164 ? formatUsPhone(e164) : null;

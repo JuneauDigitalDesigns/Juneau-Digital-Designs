@@ -127,9 +127,9 @@ export async function POST(request: Request) {
         // the wizard sends is recorded as not client-supplied.
         const intake: Intake = markPaletteNotClientChosen(
             applySignedLegalName(
-                // D9 (2026-11-24): a `website` site's owner gets no new-lead texts, so its intake
-                // never carries alerts, whatever the account consented to.
-                { ...mapBrandIntakeToIntake(submission), smsAlerts: selectedPlan === "website" ? null : smsAlertsSnapshot(consent) },
+                // Every plan carries the account's alerts, `website` included: D9, which nulled
+                // them for website sites, was reversed on 2026-12-02.
+                { ...mapBrandIntakeToIntake(submission), smsAlerts: smsAlertsSnapshot(consent) },
                 signedLegalName({ agreement, order }),
             ),
         );

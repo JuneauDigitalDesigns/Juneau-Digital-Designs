@@ -44,7 +44,7 @@ export default function AgreeLinkClient({
     signerLine,
     email,
     smsConsentCopy,
-    hasReceptionist,
+    offersTextAlerts,
 }: {
     code: string;
     sections: Section[];
@@ -55,8 +55,12 @@ export default function AgreeLinkClient({
     email: string;
     /** The consent wording beside the opt-in box, chosen on the server (`smsConsentCopy()`). */
     smsConsentCopy: SmsConsentCopy;
-    /** False for a website-only order: no calls, so nothing to text about, so no opt-in. */
-    hasReceptionist: boolean;
+    /**
+     * Whether the text-alerts choice is shown. Decided on the server: always with a receptionist,
+     * and on a website-only order only when the opt-in names new-lead texts (v2+), since that is
+     * the one text a site with no calls gets (`consentNamesLeadTexts`).
+     */
+    offersTextAlerts: boolean;
 }) {
     const [pageOpenedAt] = useState(() => new Date().toISOString());
     const [scrollCompletedAt, setScrollCompletedAt] = useState<string | null>(null);
@@ -87,7 +91,7 @@ export default function AgreeLinkClient({
         // A card must be chosen. Yes needs a complete US number and the registered box ticked: in
         // Xander's 2026-11-15 retest a number went through with the box unticked, a number with no
         // consent. The server checks the same rule; this only saves a round trip.
-        if (hasReceptionist) {
+        if (offersTextAlerts) {
             const problem = textAlertsChoiceError({
                 choice: textChoice,
                 smsConsent,
@@ -98,7 +102,7 @@ export default function AgreeLinkClient({
                 return;
             }
         }
-        const consentPhone = hasReceptionist && textChoice === "yes" && smsConsent ? normalizeUsPhone(alertPhone) : null;
+        const consentPhone = offersTextAlerts && textChoice === "yes" && smsConsent ? normalizeUsPhone(alertPhone) : null;
         setBusy(true);
         setError(null);
         try {
@@ -110,7 +114,7 @@ export default function AgreeLinkClient({
                     termsHash,
                     pageOpenedAt,
                     scrollCompletedAt,
-                    ...(hasReceptionist ? { smsChoice: textChoice } : {}),
+                    ...(offersTextAlerts ? { smsChoice: textChoice } : {}),
                     ...(consentPhone
                         ? { smsConsent: true, alertPhone: consentPhone, smsConsentVersion: smsConsentCopy.version }
                         : {}),
@@ -154,7 +158,7 @@ export default function AgreeLinkClient({
                 </span>
             </label>
             <p style={{ ...muted, fontSize: 13, color: "var(--fg-3)" }}>{signerLine}</p>
-            {hasReceptionist && (
+            {offersTextAlerts && (
                 <SmsOptIn
                     copy={smsConsentCopy}
                     choice={textChoice}

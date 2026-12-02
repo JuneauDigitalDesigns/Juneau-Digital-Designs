@@ -9,7 +9,8 @@
  *
  * What it holds the link page to:
  *  - the box shows beside the mobile number field, unticked, in the live campaign's words (v1:
- *    the registered text; v2: today's text), and not at all on a website-only order;
+ *    the registered text; v2: today's text), and on a website-only order only under v2, whose
+ *    words name the new-lead text it gets (D9, which offered it nothing, reversed 2026-12-02);
  *  - agreeing without it works and records no consent;
  *  - a ticked box is held exactly as `/terms/accept` holds one (acceptance time, IP, user agent,
  *    number, version, hash) and becomes the account's consent when the order is paid, which is
@@ -208,13 +209,47 @@ test("v2: the link page shows today's text", async () => {
     assert.doesNotMatch(text, /call alerts|CALL ALERT TEXTS/);
 });
 
-test("a website-only order has nothing to text about, so no opt-in", async () => {
+test("v1: a website-only order has nothing to text about, so no opt-in", async () => {
     seed("jdd:order:ord_agree", webOnlyOrder());
     const { code } = await createAgreementLink(webOnlyOrder());
     const { html, text } = await pageText(code);
     assert.ok(text.includes("I have read and agree"), "the page itself renders");
     assert.doesNotMatch(html, /name="smsConsent"/);
     assert.ok(!text.includes(V1_TEXT));
+});
+
+/** A website-plan order: no phone setup, so no receptionist mode (fulfilment records `declined`). */
+const websiteOrder = () => order({ plan: "website", receptionistMode: undefined, forwardingNumber: undefined });
+
+for (const [label, make] of [
+    ["the website plan", websiteOrder],
+    ["a legacy website-only order", webOnlyOrder],
+]) {
+    test(`v2: ${label} is offered the opt-in, since its owner gets the new-lead text (D9 reversed)`, async () => {
+        process.env.OWNER_TEXT_CAMPAIGN = "v2";
+        seed("jdd:order:ord_agree", make());
+        const { code } = await createAgreementLink(make());
+        const { html, text } = await pageText(code);
+        assert.match(html, /name="smsConsent"/);
+        assert.ok(text.includes(V3_TEXT));
+        assert.ok(text.includes("Yes, text me about new leads and calls"));
+    });
+}
+
+test("v2: a website-plan order's ticked box is held like any other", async () => {
+    process.env.OWNER_TEXT_CAMPAIGN = "v2";
+    seed("jdd:order:ord_agree", websiteOrder());
+    const { code } = await createAgreementLink(websiteOrder());
+    const res = await submit(
+        code,
+        { smsChoice: "yes", smsConsent: true, alertPhone: CELL, smsConsentVersion: "sms-consent-v3" },
+        websiteOrder(),
+    );
+    assert.equal(res.status, 200);
+    const pending = read(`sms:consent:pending:${saved().agreementId}`);
+    assert.equal(pending.phone, CELL);
+    assert.equal(pending.consentTextVersion, "sms-consent-v3");
+    assert.equal(pending.consentTextHash, V3_HASH);
 });
 
 /* ── what it records ──────────────────────────────────────────────────────── */

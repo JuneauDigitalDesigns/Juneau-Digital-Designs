@@ -5,7 +5,7 @@ import { useAuth } from "@clerk/nextjs";
 import type { AgreementKind, PlanSlug, ReceptionistMode } from "@/app/lib/agreement-types";
 import type { Section } from "@/app/lib/legal/types";
 import { normalizeUsPhone } from "@/app/lib/phone";
-import { textAlertsChoiceError } from "@/app/lib/text-alerts-choice.mjs";
+import { consentNamesLeadTexts, textAlertsChoiceError } from "@/app/lib/text-alerts-choice.mjs";
 import { makeSessionFetch } from "@/app/lib/session-fetch";
 import type { SmsConsentCopy } from "@/app/lib/sms-consent-text";
 import { RECEPTIONIST_FAILED, RECEPTIONIST_SESSION_EXPIRED } from "@/app/lib/plan-change-copy";
@@ -180,12 +180,18 @@ export default function AgreementClient({
      * through to `true`. This gates the optional call-alert SMS opt-in, replacing the stale
      * pre-reprice check that hid it on all of Starter.
      */
-    // D9 (2026-11-24): the website plan's owners get no lead texts, so it never offers them.
     const hasReceptionist = isWebsitePlan
         ? false
         : showPhoneSection
           ? receptionistMode === "forwarded" || receptionistMode === "published"
           : true;
+    /**
+     * Whether the text-alerts choice is shown. With a receptionist, as before. On the website plan,
+     * when the opt-in names new-lead texts (v2+): every plan gets that text since D9's reversal
+     * (2026-12-02), and it is the only one a site with no calls gets. Under v1 the opt-in is call
+     * summaries, so the website plan still isn't offered it.
+     */
+    const offersTextAlerts = hasReceptionist || (isWebsitePlan && consentNamesLeadTexts(smsConsentCopy.version));
 
     function chooseReceptionistMode(id: ReceptionistMode) {
         setReceptionistMode(id);
@@ -277,14 +283,14 @@ export default function AgreementClient({
             setError("Enter the number you want forwarded to your receptionist.");
             return;
         }
-        // Consent only counts when a receptionist exists to text about: the opt-in is hidden once
-        // website-only is chosen, so a box ticked before that switch is discarded here.
-        const effectiveSmsConsent = hasReceptionist && textChoice === "yes" && smsConsent;
+        // Consent only counts while the opt-in is shown: it hides when nothing is left to text
+        // about, so a box ticked before that switch is discarded here.
+        const effectiveSmsConsent = offersTextAlerts && textChoice === "yes" && smsConsent;
         // A card must be chosen. Yes needs a complete US number and the registered box ticked: in
         // Xander's 2026-11-15 retest a number went through with the box unticked, a number with no
-        // consent. No sends no number at all. The server checks the same rule. Only shown with a
-        // receptionist, so only checked with one.
-        if (hasReceptionist) {
+        // consent. No sends no number at all. The server checks the same rule. Only checked where
+        // the cards are shown.
+        if (offersTextAlerts) {
             const problem = textAlertsChoiceError({
                 choice: textChoice,
                 smsConsent,
@@ -329,8 +335,8 @@ export default function AgreementClient({
                     // Omitted entirely when the box is unchecked, rather than sent as false
                     // with a number attached. Nothing to discard server-side if it never
                     // leaves the browser.
-                    // The text-alerts card chosen; none without a receptionist, which has no cards.
-                    ...(hasReceptionist ? { smsChoice: textChoice } : {}),
+                    // The text-alerts card chosen; none where the cards aren't shown.
+                    ...(offersTextAlerts ? { smsChoice: textChoice } : {}),
                     ...(alertPhone
                         ? { smsConsent: true, alertPhone, smsConsentVersion: smsConsentCopy.version }
                         : {}),
@@ -731,12 +737,11 @@ export default function AgreementClient({
                         purchase" rules out. Nothing here touches the submit button.
                     */}
                     {/*
-                        Shown only when a receptionist exists to text about — i.e. not when
-                        website-only is chosen, and not before a phone choice is made on
-                        Starter/Growth. Replaces the old plan-based gate: every tier now includes
-                        the receptionist, so the one case with no calls is the website-only choice.
+                        Shown when there is something to text about (`offersTextAlerts`): a
+                        receptionist, once a phone choice is made on Starter/Growth, or the
+                        website plan under an opt-in that names new-lead texts.
                     */}
-                    {hasReceptionist && (
+                    {offersTextAlerts && (
                         <SmsOptIn
                             copy={smsConsentCopy}
                             choice={textChoice}

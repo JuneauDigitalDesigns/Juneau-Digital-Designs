@@ -138,7 +138,8 @@ test("the validation messages say text alerts", () => {
     };
     assert.equal(validateAgreementSubmission({ ...base, smsConsent: true, alertPhone: "12" }), "A valid mobile number is required to enable text alerts");
     assert.equal(
-        // The website plan (D9) has no texts; website-only as a Starter variant is refused outright.
+        // A website-plan consent under no version (or v1's) names nothing it would get; under v2+
+        // it names the new-lead text, which the website plan gets since D9's reversal (2026-12-02).
         validateAgreementSubmission({ ...base, plan: "website", receptionistMode: undefined, smsConsent: true, alertPhone: "(407) 555-0143" }),
         "Text alerts require a receptionist",
     );
