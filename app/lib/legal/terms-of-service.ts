@@ -29,7 +29,7 @@ import type { Block, SectionDef, SubsectionDef } from "./types";
  * v6.0 / v6.2 → v7.0 / v7.1 on 2026-11-24 (Xander confirmed the reading and the recommended
  * answers in the v7 draft): a client who cancels within thirty days of their first payment gets
  * their plan's first monthly fee back, never the onboarding fee (§1.2, §2.2, the Section 2
- * heading), and every plan summary says so. The new plans (website-only Starter, Starter + AI
+ * heading), and every plan summary says so. The new plans (website-only Starter, Pro
  * Receptionist) ship in the same version.
  *
  * TWO VERSIONS, ONE DIFFERENCE. v7.0 is the text under the SMS campaign live today (v1); v7.1 is

@@ -44,7 +44,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const customer = await getCustomer(acct, slug, id);
     if (!customer) return NextResponse.json({ error: "No such customer" }, { status: 404 });
 
-    // The calendar is its own gate (schema v1.47.0): Starter + AI has this record but no calendar,
+    // The calendar is its own gate (schema v1.47.0): Pro has this record but no calendar,
     // so it gets no appointments (a growth → starter downgrade keeps them stored, unshown).
     const calendarReady = siteFeature(ctx.site, "calendar").state === "ready";
     const [stored, messages, allTasks, jobs, storedNotes, allAppointments] = await Promise.all([

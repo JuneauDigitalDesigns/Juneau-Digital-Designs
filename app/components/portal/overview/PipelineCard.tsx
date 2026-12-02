@@ -194,7 +194,7 @@ export function ReceptionistUpsellPanel({ href }: { href: string }) {
                 </h2>
                 <p style={{ fontSize: "13.5px", color: "var(--fg-2)", lineHeight: 1.4, margin: 0 }}>
                     It answers your calls 24/7 when you miss them, takes the caller&apos;s name, number and what
-                    the job is, and puts the lead in your Inbox. Starter + AI Receptionist is $297 a month,
+                    the job is, and puts the lead in your Inbox. Pro is $297 a month,
                     with no new onboarding fee.
                 </p>
                 <div className="flex gap-2.5 mt-1.5">
@@ -232,8 +232,8 @@ export function ReceptionistUpsellPanel({ href }: { href: string }) {
 }
 
 /**
- * Starter + AI Receptionist: "What happens after the call", what Growth adds, and the way into the
- * demo. Since schema v1.47.0 Starter + AI has the pipeline itself, so this sits beneath its
+ * Pro: "What happens after the call", what Growth adds, and the way into the
+ * demo. Since schema v1.47.0 Pro has the pipeline itself, so this sits beneath its
  * PipelineCard and offers what is still Growth's: the calendar, texting and review requests (G9).
  *
  * Links to `/portal/customers?site=…&demo=growth`, which opens the Growth demo on arrival

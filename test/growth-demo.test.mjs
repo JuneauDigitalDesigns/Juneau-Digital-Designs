@@ -463,7 +463,7 @@ test("consecutive title cards keep the dark screen and swap only their words", (
 });
 
 test("Upgrade goes where the old walkthrough went, the demo follows the site's trade, and ?demo=growth opens it once", () => {
-    // Since schema v1.47.0 Starter + AI lands on its own Customers board, which opens the demo.
+    // Since schema v1.47.0 Pro lands on its own Customers board, which opens the demo.
     const src = read("app/components/portal/crm/GrowthDemoOnArrival.tsx");
     assert.match(src, /<GrowthDemo upgradeUrl=\{upgradeHref\(site\.slug, site\)\}[^>]*trade=\{site\.sampleTrade\}/);
     assert.match(src, /DEMO_PARAM = "demo"/);

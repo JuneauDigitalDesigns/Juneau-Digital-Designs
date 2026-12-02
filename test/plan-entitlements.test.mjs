@@ -2,7 +2,7 @@
  * Which plan gets which part of the portal (Xander, 2026-11-25; schema v1.47.0).
  *
  * - Customers (customers, notes, jobs, follow-ups, Promote, the Home pipeline with dollars):
- *   Starter + AI Receptionist, Growth and Enterprise. Not the website plan.
+ *   Pro, Growth and Enterprise. Not the website plan.
  * - Calendar (appointments): Growth and Enterprise only.
  * - Customer texting, review requests and the Review message setting: Growth and Enterprise only.
  *
@@ -86,7 +86,7 @@ beforeEach(async () => {
 
 /* ── the gate itself ─────────────────────────────────────────────────────── */
 
-test("the schema's split: Customers on Starter + AI and up, Calendar and messaging Growth and up", () => {
+test("the schema's split: Customers on Pro and up, Calendar and messaging Growth and up", () => {
     const f = (site) => siteFeatures(site);
     assert.equal(f(SITES.website).crm.state, "not-on-plan");
     assert.equal(f(SITES.legacyWebOnly).crm.state, "not-on-plan");
@@ -114,9 +114,9 @@ test("the tabs: Customers follows `crm`, Calendar follows `calendar`", () => {
     assert.equal(tabAvailability(tab("calendar").feature, website).state, "not-on-plan");
 });
 
-/* ── Starter + AI Receptionist ───────────────────────────────────────────── */
+/* ── Pro ───────────────────────────────────────────── */
 
-test("Starter + AI: the Customers board, its records, jobs, notes and follow-ups all work", async () => {
+test("Pro: the Customers board, its records, jobs, notes and follow-ups all work", async () => {
     as(SITES.starter);
     const list = await customersRoute.GET(req("GET"));
     assert.equal(list.status, 200);
@@ -136,13 +136,13 @@ test("Starter + AI: the Customers board, its records, jobs, notes and follow-ups
     assert.equal(rec.json.messagingState, "not-on-plan");
 });
 
-test("Starter + AI: the calendar and its appointments are refused", async () => {
+test("Pro: the calendar and its appointments are refused", async () => {
     as(SITES.starter);
     assert.equal(await status(apptRoute, "GET"), 403);
     assert.equal(await status(apptRoute, "POST", { customerId: dave.customerId, day: "2026-11-30" }), 403);
 });
 
-test("Starter + AI: the Review message setting is refused, read and write", async () => {
+test("Pro: the Review message setting is refused, read and write", async () => {
     as(SITES.starter);
     assert.equal(await status(reviewMessageRoute, "GET"), 403);
     assert.equal(await status(reviewMessageRoute, "PUT", { template: "Thanks!" }), 403);
@@ -226,14 +226,14 @@ test("the record leaves out Text and Review where messaging isn't on the plan, a
     assert.match(record, /renderActions=\{!calendarOn \? undefined :/);
 });
 
-test("Home: the pipeline on every Customers plan, Growth's panel beneath it on Starter + AI, the receptionist on the website plan", () => {
+test("Home: the pipeline on every Customers plan, Growth's panel beneath it on Pro, the receptionist on the website plan", () => {
     const page = code("app/portal/(dash)/page.tsx");
     assert.match(page, /site\.features\.crm\.state === "ready" && \(\s*<Suspense[\s\S]{0,80}?<PipelineBlock/);
     assert.match(page, /site\.webOnly \? \([\s\S]{0,120}?<ReceptionistUpsellPanel/);
     assert.match(page, /site\.features\.calendar\.state === "not-on-plan" \? \([\s\S]{0,40}?<GrowthLockedPanel/);
 });
 
-test("?demo=growth still opens the Growth demo for Starter + AI, now on its own board", () => {
+test("?demo=growth still opens the Growth demo for Pro, now on its own board", () => {
     const section = code("app/components/portal/crm/CustomersSection.tsx");
     assert.match(section, /<GrowthDemoOnArrival site=\{site\} \/>/);
     const arrival = code("app/components/portal/crm/GrowthDemoOnArrival.tsx");
@@ -246,7 +246,7 @@ test("?demo=growth still opens the Growth demo for Starter + AI, now on its own 
 
 /* ── copy batch G, approved word for word (2026-11-25) ───────────────────── */
 
-test("G1 and G2: the Terms schedules move the pipeline to Starter + AI and give Growth the calendar", async () => {
+test("G1 and G2: the Terms schedules move the pipeline to Pro and give Growth the calendar", async () => {
     const { SCHEDULES } = await import("../app/lib/legal/schedules.ts");
     const PIPELINE =
         "A customer relationship management (CRM) pipeline in the client portal, for tracking each lead from first contact to a won or lost job, with notes, follow-up reminders, job value, and tags";
@@ -273,7 +273,7 @@ test("G3, G4: the pricing cards", () => {
     assert.ok(growthItems.indexOf("A calendar for every job.") < growthItems.indexOf("Customer texts and Google reviews."));
 });
 
-test("G9: the Growth panel on Starter + AI's Home", () => {
+test("G9: the Growth panel on Pro's Home", () => {
     const src = readFileSync("app/components/portal/overview/PipelineCard.tsx", "utf8").replace(/\s+/g, " ");
     assert.ok(src.includes("Book every job, then ask for the review"));
     assert.ok(src.includes("Growth adds a calendar, texting from your business number and one-tap review requests. See it working with sample customers."));
@@ -288,7 +288,7 @@ test("H1 to H4: /crm and its meta description follow the new split", async () =>
     const page = flat("app/crm/page.tsx");
     assert.ok(page.includes(`title: "A calendar for every job", line: "Book job visits, estimates and follow-up calls against each customer, in one month view."`));
     assert.ok(!page.includes("Customer pipeline"), "H1 replaced the pipeline item in Growth's list");
-    assert.equal(page.match(/On Starter \+ AI and Growth/g)?.length, 2, "H2: the room and the board caption");
+    assert.equal(page.match(/On Pro and Growth/g)?.length, 2, "H2: the room and the board caption");
     assert.doesNotMatch(page, /"On Growth"|>On Growth</);
     assert.ok(page.includes("With the AI receptionist, your portal becomes a pipeline you run from Lead to Won."));
     assert.ok(!page.includes("On Growth, your portal becomes a pipeline"));
@@ -299,7 +299,7 @@ test("H1 to H4: /crm and its meta description follow the new split", async () =>
     );
 });
 
-test("H5 and H6: the lead form's plan picker and the Starter + AI tagline", () => {
+test("H5 and H6: the lead form's plan picker and the Pro tagline", () => {
     const form = readFileSync("app/components/lead/LeadForm.tsx", "utf8");
     assert.ok(form.includes(`{ slug: "growth", label: "Growth", hint: "+ callbacks, calendar and texting" }`));
     assert.ok(!form.includes("+ callbacks and pipeline"));
@@ -310,14 +310,14 @@ test("H5 and H6: the lead form's plan picker and the Starter + AI tagline", () =
     assert.ok(!pricing.includes("with the follow-up left to you"));
 });
 
-test("H7 to H10: the tour tells Starter + AI what Growth adds, and the website plan skips 'further'", async () => {
+test("H7 to H10: the tour tells Pro what Growth adds, and the website plan skips 'further'", async () => {
     const { TOUR_STEPS, walkFor, wordsFor } = await import("../app/components/portal/tour/steps.ts");
     const byId = Object.fromEntries(TOUR_STEPS.map((s) => [s.id, s]));
     assert.equal(wordsFor(byId.further, "desktop", "starter").body, "Growth adds a calendar for your jobs, texting from the portal, and one-click Google review requests.");
     assert.equal(wordsFor(byId.further, "mobile", "starter").body, "Growth adds a calendar for your jobs, texting from the portal, and one-tap Google review requests.");
     for (const device of ["desktop", "mobile"]) {
         assert.ok(!walkFor("website", device).some((s) => s.id === "further"), `${device}: the website walk drops it`);
-        assert.ok(walkFor("starter", device).some((s) => s.id === "further"), `${device}: Starter + AI keeps it`);
+        assert.ok(walkFor("starter", device).some((s) => s.id === "further"), `${device}: Pro keeps it`);
     }
     assert.equal(
         wordsFor(byId["further-calendar"], "desktop", "starter").body,
@@ -337,9 +337,9 @@ test("H7 to H10: the tour tells Starter + AI what Growth adds, and the website p
     }
 });
 
-test("H11: the website plan's showcase names the Starter + AI board", () => {
+test("H11: the website plan's showcase names the Pro board", () => {
     const src = flat("app/components/portal/crm/StarterShowcase.tsx");
-    assert.ok(src.includes("A preview of the Starter + AI Receptionist customer board: six columns from Lead through to Won and Lost, each holding customer cards."));
+    assert.ok(src.includes("A preview of the Pro customer board: six columns from Lead through to Won and Lost, each holding customer cards."));
     assert.ok(!src.includes("A preview of the Growth customer board"));
 });
 
@@ -347,7 +347,7 @@ test("the tour's sample Inbox offers Promote from the `crm` gate, not the Growth
     const { sampleAnswer } = await import("../app/components/portal/tour/sample-mode.ts");
     const now = new Date("2026-11-25T15:00:00Z");
     const inbox = (crm) => sampleAnswer("/api/portal/inbox", "GET", { trade: "hvac", now, crm }).body.canPromote;
-    assert.equal(inbox(siteFeatures(SITES.starter).crm.state !== "not-on-plan"), true, "Starter + AI can promote, so it isn't told records come with Growth");
+    assert.equal(inbox(siteFeatures(SITES.starter).crm.state !== "not-on-plan"), true, "Pro can promote, so it isn't told records come with Growth");
     assert.equal(inbox(siteFeatures(SITES.website).crm.state !== "not-on-plan"), false);
     const chrome = code("app/components/portal/PortalChrome.tsx");
     assert.match(chrome, /crm=\{selected\.features\.crm\.state !== "not-on-plan"\}/);
@@ -356,13 +356,13 @@ test("the tour's sample Inbox offers Promote from the `crm` gate, not the Growth
     assert.doesNotMatch(controller, /growth: tier === "growth"/);
 });
 
-test("portal-demo.ts labels the pipeline steps for Starter + AI and Growth", async () => {
+test("portal-demo.ts labels the pipeline steps for Pro and Growth", async () => {
     const { DEMO_STEPS } = await import("../app/data/portal-demo.ts");
     const plan = Object.fromEntries(DEMO_STEPS.map((s) => [s.key, s.plan]));
     assert.deepEqual(plan, {
         inbox: "Every plan",
-        promote: "Starter + AI and Growth",
-        pipeline: "Starter + AI and Growth",
+        promote: "Pro and Growth",
+        pipeline: "Pro and Growth",
         message: "Growth",
         review: "Growth",
     });

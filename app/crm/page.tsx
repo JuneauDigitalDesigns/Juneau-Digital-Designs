@@ -36,7 +36,7 @@ const GROWTH: { icon: SvcIconName; title: string; line: string; gated?: boolean 
 const ROOMS: { icon: SvcIconName; name: string; line: string; growth?: string }[] = [
     { icon: "tray", name: "Inbox", line: "Every call and web inquiry, newest first." },
     { icon: "phone", name: "Calls", line: "A summary of every call.", growth: "Recordings and search on Growth" },
-    { icon: "kanban", name: "Customers", line: "Your pipeline, from Lead to Won.", growth: "On Starter + AI and Growth" },
+    { icon: "kanban", name: "Customers", line: "Your pipeline, from Lead to Won.", growth: "On Pro and Growth" },
     { icon: "chart", name: "Traffic", line: "Visitors, where they came from, and your most-read pages." },
     { icon: "gauge", name: "Performance", line: "How fast your site is, in plain words." },
     { icon: "card", name: "Billing", line: "Your plan, your invoices and your call minutes." },
@@ -81,7 +81,7 @@ export default function CrmPage() {
                                 <span className="svc-eg">
                                     <span className="svc-tag">Example</span> The portal tour&apos;s sample customers.
                                 </span>
-                                <span className="svc-eg">On Starter + AI and Growth</span>
+                                <span className="svc-eg">On Pro and Growth</span>
                             </div>
                         </div>
                     </div>

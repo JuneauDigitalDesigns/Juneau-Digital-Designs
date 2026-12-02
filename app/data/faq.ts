@@ -55,12 +55,12 @@ const AI_INSTEAD_OF_ME: FaqEntry = {
  */
 const WEBSITE_ONLY: FaqEntry = {
     q: "Can I get the website without the AI receptionist?",
-    a: `Yes. That's our Starter plan: we write, build and host your website for ${monthly(WEBSITE_PLAN.monthlyPrice)} a month and leave your phone alone. Inquiries from your website's forms land in your portal. If you want the AI receptionist later, you can add it from your portal. Starter + AI Receptionist is ${monthly(SCHEDULES.starter.monthlyPrice)} a month, with no second onboarding fee.`,
+    a: `Yes. That's our Starter plan: we write, build and host your website for ${monthly(WEBSITE_PLAN.monthlyPrice)} a month and leave your phone alone. Inquiries from your website's forms land in your portal. If you want the AI receptionist later, you can add it from your portal. Pro is ${monthly(SCHEDULES.starter.monthlyPrice)} a month, with no second onboarding fee.`,
 };
 
 const MINUTES: FaqEntry = {
     q: "What happens if I go over my minutes?",
-    a: `They're billed at ${overageRate("growth")} a minute on your next invoice, and we'll give you a heads-up as you get close. On Starter + AI Receptionist especially, keep an eye on it: ${minutes("starter")} minutes is roughly twenty short calls, so a busy month can run past it.`, // MSA call volume section
+    a: `They're billed at ${overageRate("growth")} a minute on your next invoice, and we'll give you a heads-up as you get close. On Pro especially, keep an eye on it: ${minutes("starter")} minutes is roughly twenty short calls, so a busy month can run past it.`, // MSA call volume section
 };
 
 const CONTRACT: FaqEntry = {
@@ -122,7 +122,7 @@ const REPLACING_RECEPTIONIST: FaqEntry = {
    /pricing's answers are their own approved set. */
 const ANSWERING_SERVICE: FaqEntry = {
     q: "Is this an answering service?",
-    a: `Yes, an AI one that only picks up when you don't. It answers 24/7 in English or Spanish, takes the caller's name, number and what the job is, puts the lead in your portal and texts you that it's there. Minutes come with your plan: ${minutes("starter")} on Starter + AI Receptionist, ${minutes("growth")} on Growth. Extra minutes are ${overageRate("growth")} each.`,
+    a: `Yes, an AI one that only picks up when you don't. It answers 24/7 in English or Spanish, takes the caller's name, number and what the job is, puts the lead in your portal and texts you that it's there. Minutes come with your plan: ${minutes("starter")} on Pro, ${minutes("growth")} on Growth. Extra minutes are ${overageRate("growth")} each.`,
 };
 
 /* ── From the homepage's old "Before you call." section ──────────────────────────────────────

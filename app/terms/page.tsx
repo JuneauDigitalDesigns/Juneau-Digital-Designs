@@ -30,7 +30,7 @@ export const metadata: Metadata = pageMetadata(
 /** One tab per plan a client can be asked to accept, cheapest first. */
 const DOCUMENTS: { key: string; label: string; plan: PlanSlug }[] = [
     { key: "website", label: "Starter", plan: "website" },
-    { key: "starter", label: "Starter + AI Receptionist", plan: "starter" },
+    { key: "starter", label: "Pro", plan: "starter" },
     { key: "growth", label: "Growth", plan: "growth" },
     { key: "enterprise", label: "Enterprise", plan: "enterprise" },
 ];

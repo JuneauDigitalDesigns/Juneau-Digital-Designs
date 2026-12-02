@@ -90,7 +90,7 @@ export interface DetailResponse {
     messagingState: "ready" | "not-on-plan" | "pending-build" | "connecting";
     /**
      * Whether the site's calendar is ready (schema v1.47.0: Growth and Enterprise). False on
-     * Starter + AI, which has the record but no calendar, so the record offers no booking and no
+     * Pro, which has the record but no calendar, so the record offers no booking and no
      * way to a locked Calendar page. Absent (the demo's and the tour's sample records) means ready.
      */
     calendarReady?: boolean;
@@ -756,7 +756,7 @@ export default function CustomerRecord({
                         siteSlug={siteSlug}
                         onChanged={refresh}
                         className={`${pad} py-5`}
-                        // No calendar on the plan (Starter + AI): no visits, no "No visit booked",
+                        // No calendar on the plan (Pro): no visits, no "No visit booked",
                         // no Add to calendar. The job, its value and its address stay.
                         renderMeta={!calendarOn ? undefined : (job) => {
                             const next = upcoming(visitsOf(job), today)[0];
@@ -1235,7 +1235,7 @@ interface ReviewAnchorProps extends ReviewContext {
 
 /**
  * Whether the record offers Text and Review at all. Not on a plan without customer messaging
- * (Starter + AI has the record since schema v1.47.0, but texting and review requests stay Growth
+ * (Pro has the record since schema v1.47.0, but texting and review requests stay Growth
  * and Enterprise): both buttons are left out rather than shown and refused, and the Timeline's
  * text bar keeps its existing "Texting your customers comes with Growth." On Growth before the
  * carriers clear, they stay, and the server explains why a request can't go yet.

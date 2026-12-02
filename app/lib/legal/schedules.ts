@@ -71,7 +71,7 @@ const RECEPTIONIST_INCLUDED = [
 /**
  * The plans, cheapest first (D1–D3, 2026-11-24). `website` is the $97 website-only plan, shown
  * as "Starter"; `starter` is today's plan with the receptionist, now $297 and shown as
- * "Starter + AI Receptionist". Its old $197 price stays billed for grandfathered clients (D3) and
+ * "Pro". Its old $197 price stays billed for grandfathered clients (D3) and
  * is not printed here: this is what the plan costs when it is bought now.
  *
  * The `website` entry and the two prices are the plan-slug PR's (S4). The Terms v7 PR rewrites
@@ -120,7 +120,7 @@ export const SCHEDULES: Record<PlanSlug, PlanSchedule> = {
 
   starter: {
     slug: "starter",
-    name: "Starter + AI Receptionist",
+    name: "Pro",
     monthlyPrice: 297,
     onboardingFee: 297,
     siteLabel: "one (1) website",
@@ -177,7 +177,7 @@ export const SCHEDULES: Record<PlanSlug, PlanSchedule> = {
     supportResponse: "one (1) business day",
     cancellationNoticeDays: 0,
     included: [
-      "Everything included in the Starter + AI Receptionist plan",
+      "Everything included in the Pro plan",
       "AI outbound callbacks to website form submissions, typically within sixty (60) seconds",
       "A scheduling calendar in the client portal, for booking job visits, estimates, and follow-up calls with each customer",
       "AI lead qualification, including answers to common questions drawn from the Client's intake",

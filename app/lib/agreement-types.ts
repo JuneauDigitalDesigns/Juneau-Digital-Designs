@@ -2,7 +2,7 @@ import type { PortalPlan } from "@jdd/schema";
 
 /**
  * Every plan an agreement can be for: the schema's plan ids (v1.45.0). `website` is shown as
- * "Starter" and `starter` as "Starter + AI Receptionist"; names come from `PLAN_LABELS`.
+ * "Starter" and `starter` as "Pro"; names come from `PLAN_LABELS`.
  */
 export type PlanSlug = PortalPlan;
 
@@ -107,7 +107,7 @@ export interface AgreementSubmission {
   /**
    * How the client wants their phone handled, chosen on the signing page.
    *
-   * Required for a new Starter + AI Receptionist or Growth purchase (not upgrades, not the
+   * Required for a new Pro or Growth purchase (not upgrades, not the
    * website plan, which has no phone, and not Enterprise, which defers the per-site choice to the
    * onboarding form). `declined` is never accepted on a new signing: website-only is its own
    * plan. Older records may still carry `starter` + `declined` (D14).

@@ -1,7 +1,7 @@
 /**
  * The portal for the website-only Starter plan (24 Nov 2026).
  *
- * `website` is shown as "Starter"; `starter` is "Starter + AI Receptionist". What a website-plan
+ * `website` is shown as "Starter"; `starter` is "Pro". What a website-plan
  * client sees follows decisions D5 (one upsell, to the receptionist, never to Growth; no calls),
  * D6 (the upgrade is the agreement then a prorated charge), D9 (no lead texts; reversed 2026-12-02) and B4 (past calls
  * stay viewable, read-only), in the copy Xander approved word for word (the copy batch, C1 to C8
@@ -36,12 +36,12 @@ const site = (plan, webOnly = false) => ({ plan, webOnly });
 
 test("plan names come from PLAN_LABELS, never from the id", () => {
     assert.equal(planName(site("website", true)), "Starter");
-    assert.equal(planName(site("starter")), "Starter + AI Receptionist");
-    assert.equal(planName(site("starter"), true), "Starter + AI");
+    assert.equal(planName(site("starter")), "Pro");
+    assert.equal(planName(site("starter"), true), "Pro");
     assert.equal(planName(site("growth")), "Growth");
     assert.equal(planName(site("enterprise")), "Enterprise");
     assert.equal(planNameOf("website"), "Starter");
-    assert.equal(planNameOf("starter", true), "Starter + AI");
+    assert.equal(planNameOf("starter", true), "Pro");
 });
 
 test("the legacy web-only shape (starter, receptionist declined) reads as the website plan", () => {
@@ -67,7 +67,7 @@ test("no portal component builds a plan name from the id", () => {
 test("a website client's only upgrade is the receptionist, never Growth (D5)", () => {
     assert.equal(upgradeHref("acme", site("website", true)), "/terms/accept?plan=starter&upgrade=acme");
     assert.equal(addReceptionistHref("acme"), "/terms/accept?plan=starter&upgrade=acme");
-    // Starter + AI Receptionist and Growth clients keep today's way up.
+    // Pro and Growth clients keep today's way up.
     assert.equal(upgradeHref("acme", site("starter")), "/terms/accept?plan=growth&upgrade=acme");
     assert.equal(upgradeHref("acme"), "/terms/accept?plan=growth&upgrade=acme");
 });
@@ -77,15 +77,15 @@ test("the website plan's Home panel and locked pages say the approved words and 
     for (const line of [
         "Add the AI receptionist",
         "When you can&apos;t pick up",
-        "Starter + AI Receptionist is $297 a month,",
+        "Pro is $297 a month,",
         "with no new onboarding fee.",
     ]) {
         assert.ok(panel.includes(line), line);
     }
     const customers = read("app/components/portal/crm/StarterShowcase.tsx");
     assert.match(customers, /Turn the people who contact you into repeat customers/);
-    // Copy batch G8 (2026-11-25): the website plan's Customers page offers Starter + AI.
-    assert.match(customers, /You already see every web inquiry in your Inbox\. Starter \+ AI Receptionist adds the next step: a place to track each one until the job is won, with an AI receptionist answering the calls you miss\./);
+    // Copy batch G8 (2026-11-25): the website plan's Customers page offers Pro.
+    assert.match(customers, /You already see every web inquiry in your Inbox\. Pro adds the next step: a place to track each one until the job is won, with an AI receptionist answering the calls you miss\./);
     for (const bullet of [
         '["A simple pipeline", "move each customer from Lead to Won so nothing gets forgotten."]',
         '["Follow-ups", "set a reminder on any customer so nobody waits on you."]',
@@ -93,7 +93,7 @@ test("the website plan's Home panel and locked pages say the approved words and 
     ]) {
         assert.ok(customers.includes(bullet), bullet);
     }
-    assert.match(customers, /This is a preview of what the\s+Customers board looks like on Starter \+ AI Receptionist\./);
+    assert.match(customers, /This is a preview of what the\s+Customers board looks like on Pro\./);
     assert.match(customers, /Not included on your plan/);
     assert.doesNotMatch(customers, /Not included on Starter/);
     assert.doesNotMatch(customers, /Show me what Growth does for me|<GrowthDemo/, "no demo on the website plan");
@@ -212,7 +212,7 @@ test("the website walk drops the steps about calls, minutes and lead texts (C6)"
     for (const device of ["desktop", "mobile"]) {
         const w = ids("website", device);
         // "further" too, since copy batch H7 (2026-11-25): the website plan's one upsell is the
-        // receptionist, and the card is about what Growth adds over Starter + AI.
+        // receptionist, and the card is about what Growth adds over Pro.
         for (const gone of ["tiles", "said", "settings", "alerts", "minutes", "growth-adds", "promote", "customers", "further"]) {
             assert.ok(!w.includes(gone), `${device}: ${gone}`);
         }

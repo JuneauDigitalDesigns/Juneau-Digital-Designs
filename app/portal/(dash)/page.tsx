@@ -191,7 +191,7 @@ export default async function OverviewPage({
                         <TilesBlock site={site} raw={raw} account={account} sample={sample} />
                     </Suspense>
 
-                    {/* The pipeline, dollars included, on every plan with the Customers board: Starter + AI,
+                    {/* The pipeline, dollars included, on every plan with the Customers board: Pro,
                         Growth and Enterprise (schema v1.47.0). */}
                     {site.features.crm.state === "ready" && (
                         <Suspense fallback={<CardSkeleton rows={2} />}>
@@ -204,7 +204,7 @@ export default async function OverviewPage({
                             <ReceptionistUpsellPanel href={addReceptionistHref(site.slug)} />
                         )
                     ) : site.features.calendar.state === "not-on-plan" ? (
-                        // Starter + AI: what Growth still adds, beneath its own pipeline. `demo=growth`
+                        // Pro: what Growth still adds, beneath its own pipeline. `demo=growth`
                         // opens the Growth demo on arrival on the Customers board (GrowthDemoOnArrival).
                         <GrowthLockedPanel demoHref={`${tabHref("customers", site.slug)}&demo=growth`} />
                     ) : null}
@@ -298,11 +298,11 @@ async function LeadsBlock({ site, raw, account, sample }: BlockProps) {
 
 /**
  * The tiles. Growth (calendar live): Callback speed, Caught after hours, Follow-ups due today,
- * Reviews asked for. Starter and Starter + AI: Caught after hours, Handled this week, Longest
+ * Reviews asked for. Starter and Pro: Caught after hours, Handled this week, Longest
  * wait. Each hides when it has nothing true to show — see `OverviewTiles`.
  */
 async function TilesBlock({ site, raw, account, sample }: BlockProps) {
-    // The Growth tiles stay Growth and Enterprise (`calendar`, schema v1.47.0): Starter + AI has the
+    // The Growth tiles stay Growth and Enterprise (`calendar`, schema v1.47.0): Pro has the
     // pipeline now, but no callbacks and no review requests to count, so it keeps the Starter tiles.
     const growth = site.features.calendar.state === "ready";
     const [inbox, crm] = await Promise.all([

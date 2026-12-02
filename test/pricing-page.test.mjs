@@ -1,5 +1,5 @@
 /**
- * /pricing for the four-plan lineup (24 Nov 2026): Starter ($97, website only), Starter + AI
+ * /pricing for the four-plan lineup (24 Nov 2026): Starter ($97, website only), Pro
  * Receptionist (today's Starter), Growth and Enterprise.
  *
  * The promises these check are the ones a wrong edit would break quietly:
@@ -72,9 +72,9 @@ test("the server page reads the website checkout readiness from the Stripe price
 });
 
 test("today's Starter is renamed and keeps its checkout", () => {
-  assert.match(pricing, /name: "Starter \+ AI Receptionist"/);
+  assert.match(pricing, /name: "Pro"/);
   assert.match(pricing, /schedule: starter,[\s\S]*?checkout: "starter"/);
-  assert.match(pricing, /leadIn: "Everything in Starter \+ AI Receptionist, plus"/);
+  assert.match(pricing, /leadIn: "Everything in Pro, plus"/);
 });
 
 test("no price is typed into the page: every figure reads the plan summary", () => {
@@ -102,7 +102,7 @@ test("'On every plan' says only what every plan gets, Starter included", () => {
 test("the website-only answer names Starter, with both prices from the plan summary and kept apart", () => {
   const [a] = answer("Can I get the website without the AI receptionist?");
   assert.ok(a.includes(`for ${dollars(WEBSITE_PLAN.monthlyPrice)} a month and leave your phone alone`));
-  assert.ok(a.includes(`Starter + AI Receptionist is ${dollars(SCHEDULES.starter.monthlyPrice)} a month`));
+  assert.ok(a.includes(`Pro is ${dollars(SCHEDULES.starter.monthlyPrice)} a month`));
   assert.doesNotMatch(a, /—/, "house style: no em dashes in client copy");
   // D11: the receptionist never sits next to the website price.
   const withWebsitePrice = a.split(/(?<=\.)\s+/).find((s) => s.includes(dollars(WEBSITE_PLAN.monthlyPrice)));
@@ -110,7 +110,7 @@ test("the website-only answer names Starter, with both prices from the plan summ
 });
 
 test("the minutes answer and the live-time answer fit the four plans", () => {
-  assert.match(answer("What happens if I go over my minutes?")[0], /On Starter \+ AI Receptionist especially/);
+  assert.match(answer("What happens if I go over my minutes?")[0], /On Pro especially/);
   const [first] = answer("How fast can I be live?");
   assert.equal(first, "You'll have a preview site within 72 hours of sending your onboarding form back, and you're fully live within a week.");
   assert.ok(PRICING_FAQS.some((e) => e.id === LIVE_FAQ_ID), "the carrier tags have nothing to open");

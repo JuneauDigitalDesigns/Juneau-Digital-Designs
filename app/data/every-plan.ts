@@ -8,7 +8,7 @@
  * Why these three. With the $97 website-only Starter, the receptionist and the lead texts are no
  * longer on every plan, so the old "It rings you first" and "One inbox for every lead" points
  * would promise a Starter client something it doesn't get. They moved onto the plan cards
- * (Starter carries the web-lead inbox; Starter + AI Receptionist carries the receptionist and
+ * (Starter carries the web-lead inbox; Pro carries the receptionist and
  * texts). What is left is true of all four plans: the site, its upkeep, and the terms.
  */
 export interface EveryPlanPoint {

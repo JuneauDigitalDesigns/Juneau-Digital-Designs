@@ -34,7 +34,7 @@ export function GrowthProvisioning({
      */
     justUpgraded?: boolean;
 }) {
-    // From the label map: the id `starter` is shown as "Starter + AI Receptionist", never "Starter".
+    // From the label map: the id `starter` is shown as "Pro", never "Starter".
     const planLabel = planName(site);
 
     return (

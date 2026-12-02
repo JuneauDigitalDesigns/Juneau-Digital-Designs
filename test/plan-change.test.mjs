@@ -176,10 +176,10 @@ test("the downgrade emails say exactly what Xander approved", async () => {
   };
   const accept = email.downgradeAcceptEmail({ ...base, acceptUrl: "https://x.test/agreement" });
   // B4 (2026-11-24): the same sentences, with the plan's new name and price.
-  assert.equal(accept.subject, "Your move to Starter + AI Receptionist: please accept the terms");
+  assert.equal(accept.subject, "Your move to Pro: please accept the terms");
   assert.ok(
     accept.html.includes(
-      "You asked to move Acme Plumbing from Growth to Starter + AI Receptionist. Before we make the change, please read and accept the Terms of Service for the Starter + AI Receptionist plan.",
+      "You asked to move Acme Plumbing from Growth to Pro. Before we make the change, please read and accept the Terms of Service for the Pro plan.",
     ),
   );
   assert.ok(accept.html.includes(">Review and accept</a>"));
@@ -190,20 +190,20 @@ test("the downgrade emails say exactly what Xander approved", async () => {
   );
 
   const done = email.downgradeConfirmedEmail(base);
-  assert.equal(done.subject, "Your plan change to Starter + AI Receptionist");
+  assert.equal(done.subject, "Your plan change to Pro");
   assert.ok(
     done.html.includes(
-      "Your plan changes from Growth to Starter + AI Receptionist on December 1, 2026, at the end of the month you've already paid for. Until then nothing changes. From December 1, 2026 you're billed $297 a month. Your number, receptionist and call history all stay. Questions? Reply to this email.",
+      "Your plan changes from Growth to Pro on December 1, 2026, at the end of the month you've already paid for. Until then nothing changes. From December 1, 2026 you're billed $297 a month. Your number, receptionist and call history all stay. Questions? Reply to this email.",
     ),
   );
   assert.equal(email.pricePerPeriod("starter", "month"), "$297 a month");
 
-  // B4: Starter + AI Receptionist → Starter (the website plan, operator-initiated only, D7).
+  // B4: Pro → Starter (the website plan, operator-initiated only, D7).
   const toWebsite = email.downgradeConfirmedEmail({ ...base, fromPlan: "starter", toPlan: "website" });
   assert.equal(toWebsite.subject, "Your plan change to Starter");
   assert.ok(
     toWebsite.html.includes(
-      "Your plan changes from Starter + AI Receptionist to Starter on December 1, 2026, at the end of the month you've already paid for. Until then nothing changes. From December 1, 2026 you're billed $97 a month and your AI receptionist stops answering calls. The number it used is released 30 days later, unless you ask us to port it out. Your website and your web inquiries stay as they are, and your past calls stay readable in your portal. Questions? Reply to this email.",
+      "Your plan changes from Pro to Starter on December 1, 2026, at the end of the month you've already paid for. Until then nothing changes. From December 1, 2026 you're billed $97 a month and your AI receptionist stops answering calls. The number it used is released 30 days later, unless you ask us to port it out. Your website and your web inquiries stay as they are, and your past calls stay readable in your portal. Questions? Reply to this email.",
     ),
   );
   assert.ok(!toWebsite.html.includes("call history all stay"));

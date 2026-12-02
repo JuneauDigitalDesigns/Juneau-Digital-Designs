@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
  * improvement to it) rather than a frozen copy.
  *
  * Gated on the plan that sends review requests: `messaging` is on the plan (Growth and
- * Enterprise). Not on `crm`, which since schema v1.47.0 reaches Starter + AI too, and that plan
+ * Enterprise). Not on `crm`, which since schema v1.47.0 reaches Pro too, and that plan
  * sends no review requests. It is a setting, not a send, so it only asks whether the plan has
  * messaging, not whether it is ready: it works before carrier approval and the More screen can
  * be filled in ahead of time.

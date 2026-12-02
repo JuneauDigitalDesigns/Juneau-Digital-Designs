@@ -99,7 +99,7 @@ test("keeps up to 12 services, as the wizard allows", () => {
 test("declined only via the website plan", () => {
     const refused = { ok: false, reason: "plan-mode-mismatch" };
     assert.deepEqual(buildSubmission(body({ receptionistMode: "declined" }), site), refused, "growth + declined");
-    // A new Starter + AI Receptionist submission never says declined.
+    // A new Pro submission never says declined.
     assert.deepEqual(buildSubmission(body({ receptionistMode: "declined", selectedPlan: "starter" }), { plan: "starter" }), refused);
     assert.deepEqual(
         buildSubmission(body({ receptionistMode: "declined", selectedPlan: "starter" }), { plan: "starter", receptionistMode: "forwarded" }),

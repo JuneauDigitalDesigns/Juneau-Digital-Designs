@@ -6,7 +6,7 @@ export { isPlanSlug };
 
 /**
  * The plans this app sells, cheapest first. The ids, names and order come from `@jdd/schema`
- * (v1.45.0): `website` is shown as "Starter", and `starter` as "Starter + AI Receptionist". No
+ * (v1.45.0): `website` is shown as "Starter", and `starter` as "Pro". No
  * code here builds a plan name from the id.
  */
 export type PlanSlug = (typeof PLAN_IDS)[number];
@@ -39,7 +39,7 @@ const PRICE_ENV: Record<PlanSlug, { monthly: string; onboarding: string }> = {
 
 /**
  * Grandfathered monthly prices, per plan: prices we no longer sell but still bill (D3,
- * 2026-11-24). Starter + AI Receptionist moved from $197 to $297; every subscription still on the
+ * 2026-11-24). Pro moved from $197 to $297; every subscription still on the
  * $197 price stays there, and must still read as `starter`, never as "no plan".
  *
  * A comma list, so a test-mode and a later legacy price can sit side by side.

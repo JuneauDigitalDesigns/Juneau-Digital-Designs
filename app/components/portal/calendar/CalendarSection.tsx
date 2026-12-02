@@ -36,7 +36,7 @@ import MonthGrid, { KIND_HUE } from "./MonthGrid";
  *   next read reconciles. Creating waits for the server, which owns the id.
  * - **Overlap warns and never blocks.**
  *
- * Gated on its own `calendar` feature (schema v1.47.0): Growth and Enterprise. Starter + AI, which
+ * Gated on its own `calendar` feature (schema v1.47.0): Growth and Enterprise. Pro, which
  * has Customers, and the website plan get a page saying what Growth adds. `?day=YYYY-MM-DD` opens on a day, which is how the customer record's "Open in calendar"
  * and "See calendar" land here.
  */

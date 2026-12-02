@@ -265,7 +265,7 @@ test("the close is the shared two asks, at Schedule A's price", () => {
         ],
         "the close",
     );
-    // Starter + AI Receptionist, $297 since 2026-11-24 (D1–D3); the receptionist is never paired with $97.
+    // Pro, $297 since 2026-11-24 (D1–D3); the receptionist is never paired with $97.
     assert.equal(SCHEDULES.starter.monthlyPrice, 297);
 });
 

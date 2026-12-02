@@ -82,8 +82,8 @@ export const PORTAL_TABS = [
     { id: "calls", label: "Inbox", shortLabel: "Inbox", href: "calls", feature: "leads" },
     { id: "customers", label: "Customers", shortLabel: "Customers", href: "customers", feature: "crm" },
     // Scheduling and follow-ups (Xander, 2026-11-12). Its own gate since 2026-11-25 (schema
-    // v1.47.0): Customers came down to Starter + AI and the calendar stayed Growth and Enterprise,
-    // so Starter + AI and the website plan see it with a padlock and a page that says what Growth adds.
+    // v1.47.0): Customers came down to Pro and the calendar stayed Growth and Enterprise,
+    // so Pro and the website plan see it with a padlock and a page that says what Growth adds.
     { id: "calendar", label: "Calendar", shortLabel: "Calendar", href: "calendar", feature: "calendar" },
     {
         id: "analytics",
@@ -281,7 +281,7 @@ export function planNameOf(plan: string, short = false): string {
 }
 
 /**
- * Where a client's one upsell goes. Website-only has exactly one: Starter + AI Receptionist
+ * Where a client's one upsell goes. Website-only has exactly one: Pro
  * (D5), never Growth. A receptionist plan's is Growth, as it was.
  *
  * Both start at the agreement rather than at checkout on purpose: each is a materially
