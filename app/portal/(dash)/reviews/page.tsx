@@ -1,8 +1,10 @@
+import QRCode from "qrcode";
 import ReviewsSection, { type ReviewFeedbackView } from "@/app/components/portal/ReviewsSection";
 import PortalNoAccess from "@/app/components/portal/PortalNoAccess";
 import { currentSiteContext } from "@/app/lib/portal-dashboard";
 import { accountScope } from "@/app/lib/portal-kv";
 import { listFeedback } from "@/app/lib/review-feedback";
+import { reviewFunnelUrl } from "@/app/portal/types";
 
 export const dynamic = "force-dynamic";
 
@@ -40,5 +42,20 @@ export default async function ReviewsPage({
         readAt: f.readAt ?? null,
     }));
 
-    return <ReviewsSection key={ctx.props.slug} items={items} slug={ctx.props.slug} />;
+    const funnelUrl = reviewFunnelUrl(ctx.props);
+    const qrSvg = await QRCode.toString(funnelUrl, {
+        type: "svg",
+        errorCorrectionLevel: "M",
+        margin: 1,
+        width: 180,
+    });
+
+    return (
+        <ReviewsSection
+            key={ctx.props.slug}
+            items={items}
+            slug={ctx.props.slug}
+            reviewFunnel={{ url: funnelUrl, svg: qrSvg }}
+        />
+    );
 }
