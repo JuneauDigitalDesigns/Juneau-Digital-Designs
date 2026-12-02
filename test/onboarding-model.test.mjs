@@ -97,7 +97,7 @@ test("website plan: no Phone setup screen, no owner text-alerts screen, sent as 
     const website = { plan: "website" };
     const ids = screensFor(ridgeline(), website).map((s) => s.id);
     assert.ok(!ids.includes("setup"), "the plan decided there is no number");
-    assert.ok(!ids.some((id) => /alert|sms|text/i.test(id)), "a website site's owner gets no lead texts (D9)");
+    assert.ok(!ids.some((id) => /alert|sms|text/i.test(id)), "texts are opted into on the agreement page and in Settings, never in onboarding");
     assert.deepEqual(modesFor(website), ["declined"]);
     const empty = initialState("", undefined);
     assert.deepEqual(requiredGaps(empty, website).map((s) => s.id), ["trade", "name", "contact"], "nothing blocks on a phone choice");

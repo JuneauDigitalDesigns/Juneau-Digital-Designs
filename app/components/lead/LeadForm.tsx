@@ -28,7 +28,7 @@ import { DEMO_TEL } from "@/app/data/demo-line";
  */
 
 /* The four public plans, matching /pricing's lineup since 24 Nov 2026. `website` is the $97
-   website-only Starter (no receptionist; web leads land in the portal, D9) and `starter` is the
+   website-only Starter (no receptionist; web leads land in the portal) and `starter` is the
    $297 Pro — both take their name from PLAN_LABELS, never the id, so the two
    "Starter" names read exactly as the pricing cards do. The lead API already accepts `website`
    (coercePlan). The hints are short descriptors of what each tier adds; Growth adds the callback,

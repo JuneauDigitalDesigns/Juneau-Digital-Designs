@@ -1,6 +1,5 @@
 import "server-only";
-import { isWebOnly } from "@jdd/schema";
-import { findAccountEmailByScope, getAccount } from "./account-store";
+import { findAccountEmailByScope } from "./account-store";
 import { getOwnerEmail, setOwnerEmail } from "./portal-crm";
 import { getConsentStateForAccount, isDeliverable } from "./sms-consent";
 import { sendSms } from "./twilio";
@@ -19,7 +18,8 @@ import {
  *
  * Account lane: JDD → the account holder, on JDD's `ACCOUNT_NOTIFICATION` campaign from the JDD
  * notification number. It never touches a customer, so it never waits on the client's own A2P
- * registration, and the client's number stays free to join *their* Messaging Service.
+ * registration, and the client's number stays free to join *their* Messaging Service. That is
+ * also why the new-lead text goes to every plan, website-only included (D9 reversed 2026-12-02).
  *
  * ── Which of these may go out depends on the live campaign (owner-text-campaign.ts) ─────────
  * The campaign approved today (v1, the default) describes end-of-call summaries only. The
@@ -44,12 +44,7 @@ export type LeadAlertResult =
               /** The live campaign (v1) does not describe this text, so it is held. */
               | "paused"
               /** The body carried a link while links are not allowed; refused before Twilio. */
-              | "has-link"
-              /**
-               * D9: the site is website-only (the `website` plan, or the legacy starter +
-               * declined), whose owner gets no lead texts. The lead is in the portal inbox.
-               */
-              | "not-on-plan";
+              | "has-link";
       };
 
 /**
@@ -136,14 +131,11 @@ export async function notifyOwnerOfLead({
     /** The stored lead — its Inbox id is `lead:<leadId>`. Only used when owner-text links are on. */
     leadId?: string | null;
 }): Promise<LeadAlertResult> {
-    // D9 (Xander, 2026-11-24): a website-only site's owner gets no new-lead texts; the lead is in
-    // the portal inbox only. Checked per site and at send time, before the campaign switch, so it
-    // holds under v1 and v2 alike. Consent is account-wide, and one account can hold a website
-    // site beside a receptionist site, so it is the SITE that decides, never the account.
-    if (await siteIsWebOnly(acctScope, slug)) {
-        console.log(`[lead-alert] not sent for ${slug}: website-only sites get no lead texts (D9); the lead is in the portal`);
-        return { sent: false, reason: "not-on-plan" };
-    }
+    // No plan gate: every plan gets this text, website-only included (Xander, 2026-12-02,
+    // reversing D9 of 2026-11-24, which held website-only leads to the portal inbox). The text is
+    // about the owner's own account, so it rides JDD's campaign and needs nothing the website plan
+    // lacks. Whether it goes out is the campaign switch, consent and the per-site budget, as for
+    // every other plan.
     if (!ownerLeadAlertsEnabled()) {
         console.log(`[lead-alert] paused for ${slug}: the live campaign (OWNER_TEXT_CAMPAIGN=v1) does not describe it; the lead is in the portal`);
         return { sent: false, reason: "paused" };
@@ -211,28 +203,6 @@ export async function notifyOwnerOfCustomerReply({
  * send under JDD's name: no stranger's free text, and no link unless links are allowed, which is
  * checked here as well as in `sendSms`.
  */
-/**
- * Is this site website-only? A read that fails is treated as yes, because a missing lead text costs
- * nothing (the lead is in the inbox) and a text the plan doesn't include breaks D9. An account or
- * site that isn't there is left to `textAccountOwner`, which finds no owner to text.
- */
-async function siteIsWebOnly(acctScope: string, slug: string): Promise<boolean> {
-    try {
-        let email = await getOwnerEmail(acctScope);
-        if (!email) {
-            // The scan runs once per account: cached in the index the other alerts read, so a
-            // paused campaign (v1), which never reaches `textAccountOwner`, doesn't rescan.
-            email = await findAccountEmailByScope(acctScope);
-            if (email) await setOwnerEmail(acctScope, email).catch(() => {});
-        }
-        const site = email ? (await getAccount(email))?.sites.find((s) => s.slug === slug) : undefined;
-        return Boolean(site && isWebOnly(site));
-    } catch (e) {
-        console.error(`[lead-alert] couldn't read the plan for ${slug}; not texting`, e);
-        return true;
-    }
-}
-
 export async function textAccountOwner({
     acctScope,
     slug,

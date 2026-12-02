@@ -1,6 +1,6 @@
 import { normalizeUsPhone } from "./phone.mjs";
 import { ALERT_PHONE_UNTICKED_ERROR, alertPhoneProblem } from "./agreement-phone.mjs";
-import { textAlertsChoiceError } from "./text-alerts-choice.mjs";
+import { consentNamesLeadTexts, textAlertsChoiceError } from "./text-alerts-choice.mjs";
 import { isPlanSlug } from "./plan-ids.mjs";
 
 /**
@@ -135,8 +135,11 @@ export function validateAgreementSubmission(body) {
   // A website-only site produces no calls, so there is nothing to text a summary about.
   // Replaces the old Starter-wide block: since the 2026-10-12 reprice every plan includes the
   // receptionist, and the one case with no calls is the website-only choice, not the tier.
-  // D9 (2026-11-24): the website plan's owners get no lead texts at all.
-  const noTexts = body.plan === "website" || body.receptionistMode === "declined";
+  // Its one text is the new-lead text, which every plan gets since D9's reversal (2026-12-02), so
+  // it may consent under wording that names it (v2+). Under v1 there is still nothing to text it.
+  const noTexts =
+    (body.plan === "website" || body.receptionistMode === "declined") &&
+    !consentNamesLeadTexts(body.smsConsentVersion);
   if ((body.smsConsent || body.smsChoice === "yes") && noTexts) {
     return "Text alerts require a receptionist";
   }
