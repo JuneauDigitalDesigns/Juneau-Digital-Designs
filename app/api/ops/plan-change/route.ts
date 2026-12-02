@@ -29,8 +29,8 @@ export const runtime = "nodejs";
 /**
  * The downgrades an operator can ask for, by target plan → the plan it must come from:
  *
- *   - Growth → Starter + AI Receptionist, as before;
- *   - Starter + AI Receptionist → Starter (the website plan). D7 (2026-11-24): operator-initiated
+ *   - Growth → Pro, as before;
+ *   - Pro → Starter (the website plan). D7 (2026-11-24): operator-initiated
  *     only, never self-serve, and at the period end like every downgrade. A grandfathered $197
  *     subscription reads as `starter` (D3), so it can be moved too.
  */

@@ -29,10 +29,10 @@ import { DEMO_TEL } from "@/app/data/demo-line";
 
 /* The four public plans, matching /pricing's lineup since 24 Nov 2026. `website` is the $97
    website-only Starter (no receptionist; web leads land in the portal, D9) and `starter` is the
-   $297 Starter + AI Receptionist — both take their name from PLAN_LABELS, never the id, so the two
+   $297 Pro — both take their name from PLAN_LABELS, never the id, so the two
    "Starter" names read exactly as the pricing cards do. The lead API already accepts `website`
    (coercePlan). The hints are short descriptors of what each tier adds; Growth adds the callback,
-   the calendar and texting (copy batch H5, 2026-11-25: the pipeline moved down to Starter + AI).
+   the calendar and texting (copy batch H5, 2026-11-25: the pipeline moved down to Pro).
    NOTE: the `website` hint below is DRAFT wording pending Xander's sign-off. */
 const PLANS: { slug: "website" | "starter" | "growth" | "enterprise"; label: string; hint: string }[] = [
   { slug: "website", label: PLAN_LABELS.website.name, hint: "Website, web leads in your portal" },

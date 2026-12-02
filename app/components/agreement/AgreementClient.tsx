@@ -589,7 +589,7 @@ export default function AgreementClient({
 
                     {/*
                         Your phone — the required choice. Two pills (forward / new number) on
-                        Starter + AI Receptionist and Growth; none on the website plan. The shared box
+                        Pro and Growth; none on the website plan. The shared box
                         below restates the selected option, and picking "forward" reveals the
                         line to forward. Hidden for Enterprise (deferred to onboarding) and
                         upgrades (phone already set up).

@@ -40,7 +40,7 @@ const SAMPLE_ROUTES = /^\/api\/portal\/(inbox|customers|tasks|jobs|notes|appoint
 /**
  * `crm` is whether the site's plan has the Customers board (`siteFeature(site, "crm")` is not
  * `not-on-plan`), the same gate the real `/api/portal/inbox` answers `canPromote` from. It was
- * `growth` (tier === "growth") until 2026-11-25, which told a Starter + AI owner during the tour
+ * `growth` (tier === "growth") until 2026-11-25, which told a Pro owner during the tour
  * that customer records come with Growth, when since @jdd/schema v1.47.0 they come with theirs.
  */
 export function sampleAnswer(

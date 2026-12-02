@@ -80,7 +80,7 @@ test("trade-specific screens appear only where the template uses them", () => {
     assert.ok(ent.includes("sites"));
 });
 
-test("Starter + AI Receptionist offers no website-only choice; a legacy signed one still reads", () => {
+test("Pro offers no website-only choice; a legacy signed one still reads", () => {
     assert.deepEqual(modesFor({ plan: "starter" }), ["forwarded", "published"], "no declined on a new choice");
     assert.deepEqual(modesFor({ plan: "starter", signedMode: "forwarded" }), ["forwarded", "published"]);
     const empty = initialState("", undefined);

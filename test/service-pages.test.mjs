@@ -214,7 +214,7 @@ test("/crm: the inbox, the text to your phone, and /pricing's Growth lines", () 
         "With the AI receptionist, your portal becomes a pipeline you run from Lead to Won.",
         "A calendar for every job",
         "Book job visits, estimates and follow-up calls against each customer, in one month view.",
-        "On Starter + AI and Growth",
+        "On Pro and Growth",
         "Text customers back from your business number, right in your portal.",
         "Ask for a Google review in one tap when the job is done.",
         "Web form leads get a call back automatically, within about a minute.",

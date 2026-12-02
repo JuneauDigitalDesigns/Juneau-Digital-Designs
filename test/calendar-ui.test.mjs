@@ -56,7 +56,7 @@ test("the approved words are on the page, the list and the form", () => {
 });
 
 test("a job can be added to the calendar from the Jobs tab", () => {
-    // Only where the calendar is on the plan (Growth, Enterprise): Starter + AI has jobs, no calendar.
+    // Only where the calendar is on the plan (Growth, Enterprise): Pro has jobs, no calendar.
     assert.match(record, /renderActions=\{!calendarOn \? undefined : \(job\) =>/);
     assert.ok(record.includes("Add to calendar"));
     assert.match(record, /<AppointmentForm\b/);

@@ -157,7 +157,7 @@ export function cancelOpsEmail(input: {
     /** The first-month refund, when this cancellation took it: "$97 (re_…)". */
     refund?: string;
 }): { subject: string; rows: [string, string][]; footer: string } {
-    // From the one label map, never the id: the id `starter` is "Starter + AI Receptionist".
+    // From the one label map, never the id: the id `starter` is "Pro".
     const plan = isPlanSlug(input.plan) ? PLAN_LABELS[input.plan].name : input.plan;
     return {
         subject: `[JDD] Cancellation request: ${input.business}`,

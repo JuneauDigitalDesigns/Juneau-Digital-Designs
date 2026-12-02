@@ -47,7 +47,7 @@ test("adding the receptionist is the website plan's paid upgrade, not a free swi
   assert.doesNotMatch(panel, /at no extra cost/);
   assert.doesNotMatch(panel, />\s*Switch it on\s*</);
   assert.doesNotMatch(panel, /addReceptionistHref/);
-  // Every "Add the AI receptionist" link goes to the Starter + AI Receptionist agreement, which
+  // Every "Add the AI receptionist" link goes to the Pro agreement, which
   // finishes at the upgrade endpoint.
   const types = read("app/portal/types.ts");
   assert.match(types, /\/terms\/accept\?plan=starter&upgrade=/);

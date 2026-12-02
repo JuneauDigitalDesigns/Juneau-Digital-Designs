@@ -75,7 +75,7 @@ export default function MoreScreen() {
             </nav>
 
             {/* Growth and Enterprise: the text the one-tap Review button sends (2026-11-19). Gated on
-                `messaging` being on the plan, not `crm`, which Starter + AI has too (v1.47.0).
+                `messaging` being on the plan, not `crm`, which Pro has too (v1.47.0).
                 "Review message" is DRAFT wording, awaiting Xander's approval. */}
             {selected.features.messaging.state !== "not-on-plan" && (
                 <div className="portal-group">

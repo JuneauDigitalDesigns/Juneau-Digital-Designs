@@ -182,7 +182,7 @@ export default function PortalChrome({
                 siteSlug={selected.slug}
                 trade={selected.sampleTrade ?? "other"}
                 // The plan's Customers board, from the same `crm` gate the real Inbox uses, not
-                // the tier: Starter + AI has it too (@jdd/schema v1.47.0).
+                // the tier: Pro has it too (@jdd/schema v1.47.0).
                 crm={selected.features.crm.state !== "not-on-plan"}
             />
             {/* ── Mobile: top bar ──────────────────────────────────────────────────

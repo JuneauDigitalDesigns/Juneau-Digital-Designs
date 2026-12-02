@@ -109,7 +109,7 @@ export function downgradeConfirmedEmail(input: DowngradeEmailInput): { subject: 
 
 /**
  * The confirmation's one paragraph (B4, approved word for word 2026-11-24). A downgrade that keeps
- * the receptionist (Growth → Starter + AI Receptionist) keeps today's sentence, which stays true.
+ * the receptionist (Growth → Pro) keeps today's sentence, which stays true.
  * A downgrade to the website plan (operator-initiated only, D7) says what goes: the receptionist,
  * then the number 30 days later, while the site, web inquiries and past calls stay.
  */

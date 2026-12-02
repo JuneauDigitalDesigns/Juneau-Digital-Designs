@@ -28,7 +28,7 @@ interface Data {
 export default function ReviewMessageScreen() {
     const { selected } = usePortalChrome();
     // The plan that sends review requests (Growth, Enterprise), ready or not: it is a setting, so it can
-    // be filled in before the carriers clear texting. Not `crm`, which Starter + AI has too (v1.47.0).
+    // be filled in before the carriers clear texting. Not `crm`, which Pro has too (v1.47.0).
     const onPlan = selected.features.messaging.state !== "not-on-plan";
     const url = `/api/portal/review-message?site=${encodeURIComponent(selected.slug)}`;
     const [data, setData] = useState<Data | null>(null);

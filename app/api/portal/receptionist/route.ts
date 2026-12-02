@@ -15,7 +15,7 @@ export const runtime = "nodejs";
  * D14) switches the AI receptionist on, free, because it already pays the Starter price.
  *
  * A site on the `website` plan never comes through here: adding the receptionist there is a paid
- * upgrade to Starter + AI Receptionist (D6), through `/api/portal/upgrade`. `/terms/accept`
+ * upgrade to Pro (D6), through `/api/portal/upgrade`. `/terms/accept`
  * forwards an old `?receptionist=` link for a website site into that upgrade, and this route
  * refuses one that arrives anyway, so the receptionist is never switched on for free on $97.
  *

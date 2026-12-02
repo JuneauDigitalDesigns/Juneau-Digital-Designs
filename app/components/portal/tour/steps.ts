@@ -20,7 +20,7 @@ import { TOUR_LEAD_ID, TOUR_RECORD_ID } from "./sample-data";
 
 /**
  * Three walks. `website` is the website-only Starter plan: no calls, no minutes, no lead texts, and
- * one upsell (the AI receptionist). `starter` is Starter + AI Receptionist, as before.
+ * one upsell (the AI receptionist). `starter` is Pro, as before.
  */
 export type TourTier = "website" | "starter" | "growth";
 export type TourSection = "Home" | "Inbox" | "Customers" | "Calendar" | "More";
@@ -315,7 +315,7 @@ export const TOUR_STEPS: TourStep[] = [
     },
 
     /* ── Starter: Growth, from the Inbox (Xander, 19 Nov 2026) ──
-       Copy batch H7 (2026-11-25): customer records come with Starter + AI now, so "further" no
+       Copy batch H7 (2026-11-25): customer records come with Pro now, so "further" no
        longer offers them, and the website plan skips it (its one upsell is the receptionist). */
     {
         id: "further",

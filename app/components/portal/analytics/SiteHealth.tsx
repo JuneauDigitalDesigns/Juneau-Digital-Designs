@@ -74,7 +74,7 @@ export function SiteHealth({
                             lastCallAt ? `Last call ${relativeTime(lastCallAt)}` : "Answering your calls"
                         ) : calls.state === "not-on-plan" ? (
                             // The website plan: adding the receptionist is its one upgrade, to
-                            // Starter + AI Receptionist (prorated, no new onboarding fee).
+                            // Pro (prorated, no new onboarding fee).
                             <a
                                 href={addReceptionistHref(slug)}
                                 className="underline underline-offset-2"

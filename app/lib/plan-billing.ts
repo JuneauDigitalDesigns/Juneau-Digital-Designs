@@ -145,8 +145,8 @@ export type UpgradeBlock = "not-upgradable" | "pending-onboarding" | "no-billing
 /**
  * The plans a site may move up to by itself, from the portal, by the plan it is on now.
  *
- *   - website → Starter + AI Receptionist (D6) or Growth (D8), prorated now, no new setup fee;
- *   - Starter + AI Receptionist → Growth, as before.
+ *   - website → Pro (D6) or Growth (D8), prorated now, no new setup fee;
+ *   - Pro → Growth, as before.
  *
  * Growth and Enterprise have nothing self-serve above them: Growth → Enterprise is the
  * consolidation, which has its own route. Nothing here moves a plan down; a downgrade is

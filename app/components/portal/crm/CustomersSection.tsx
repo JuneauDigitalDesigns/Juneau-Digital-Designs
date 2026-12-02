@@ -232,7 +232,7 @@ export default function CustomersSection({ site }: { site: PortalSiteProps }) {
     const unreadCount = all.filter((c) => c.unread).length;
     const staleCount = all.filter((c) => c.stale).length;
     const reviewCount = all.filter((c) => c.stage === "won" && c.phone && !c.reviewSent).length;
-    // Replies and review requests are customer messaging, which Starter + AI's board doesn't have
+    // Replies and review requests are customer messaging, which Pro's board doesn't have
     // (schema v1.47.0): its "Needs reply" and "Review-ready" would only ever filter for nothing.
     const messagingOnPlan = data.messagingState !== "not-on-plan";
 
@@ -287,7 +287,7 @@ export default function CustomersSection({ site }: { site: PortalSiteProps }) {
 
     return (
         <div>
-            {/* Starter + AI: Home's Growth panel and the locked Calendar link here with ?demo=growth. */}
+            {/* Pro: Home's Growth panel and the locked Calendar link here with ?demo=growth. */}
             <GrowthDemoOnArrival site={site} />
             {/* The board, inert while a record is over it: the dimmed strip is a way out, not a
                 second place to work, and Tab must not wander off behind the panel. */}

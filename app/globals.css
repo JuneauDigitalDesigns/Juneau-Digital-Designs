@@ -4635,8 +4635,8 @@ a.portal-cell:hover, button.portal-cell:hover { background: var(--surface); }
   background: rgba(210, 84, 47, 0.06) !important;
   box-shadow: none !important;
 }
-/* Two by two: four plans since 24 Nov 2026 (website Starter, Starter + AI, Growth, Enterprise).
-   Half-width chips keep the longer names ("Starter + AI Receptionist") readable where a 4-up row
+/* Two by two: four plans since 24 Nov 2026 (website Starter, Pro, Growth, Enterprise).
+   Half-width chips keep the longer names ("Pro") readable where a 4-up row
    would crush them. */
 .hp-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .hp-plan {

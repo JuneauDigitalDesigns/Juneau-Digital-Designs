@@ -13,9 +13,9 @@ export const DEMO_GROWTH = "growth";
 /**
  * The Growth demo, opened by a link (`?demo=growth`) on a Customers board that is the client's own.
  *
- * Since schema v1.47.0 Starter + AI Receptionist has the real Customers board, so the page that
+ * Since schema v1.47.0 Pro has the real Customers board, so the page that
  * used to hold the demo (`StarterShowcase`) is the website plan's alone, and that plan gets no demo
- * (D5). Home's Growth panel and the locked Calendar still link Starter + AI here with
+ * (D5). Home's Growth panel and the locked Calendar still link Pro here with
  * `?demo=growth`, so the board mounts this to honour that contract.
  *
  * Open on arrival, then drop the parameter, so a refresh or a shared link from here does not replay

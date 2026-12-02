@@ -27,8 +27,8 @@ function formatDate(ms: number): string {
 /**
  * Client-initiated upgrade, to the plan the signed agreement is for:
  *
- *   - website (Starter) → Starter + AI Receptionist (D6) or Growth (D8);
- *   - Starter + AI Receptionist → Growth.
+ *   - website (Starter) → Pro (D6) or Growth (D8);
+ *   - Pro → Growth.
  *
  * Every one is prorated now, through `changeSubscriptionPlan`, with no new onboarding fee: the
  * Stripe update swaps only the plan item, and the onboarding price is a one-time item that is

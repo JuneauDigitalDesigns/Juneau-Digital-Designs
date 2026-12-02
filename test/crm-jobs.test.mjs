@@ -7,7 +7,7 @@
  * - the board's value becomes the jobs total (cancelled jobs left out);
  * - notes are a list, the old single note shows as the oldest, and editing or deleting it works;
  * - notes appear on the timeline and leave it when deleted;
- * - the website plan is refused (Starter + AI has jobs and notes since schema v1.47.0), and one
+ * - the website plan is refused (Pro has jobs and notes since schema v1.47.0), and one
  *   account cannot reach another's jobs or notes.
  */
 
@@ -177,7 +177,7 @@ test("another account cannot add to, change or delete this account's jobs", asyn
     assert.equal((await detail(dave.customerId)).jobs.length, 1);
 });
 
-test("Starter + AI has jobs and notes; the website plan is refused", async () => {
+test("Pro has jobs and notes; the website plan is refused", async () => {
     as(OWNER, STARTER);
     assert.equal((await call(jobsRoute, "POST", { customerId: dave.customerId, service: "x" })).status, 201);
     assert.equal((await call(notesRoute, "POST", { customerId: dave.customerId, body: "x" })).status, 201);

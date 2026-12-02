@@ -104,9 +104,9 @@ function planCards(leadTextsLive: boolean, websiteCheckoutReady: boolean): PlanC
         {
             /* Today's Starter, renamed. It keeps the `starter` slug and its checkout. */
             key: "starter",
-            name: "Starter + AI Receptionist",
+            name: "Pro",
             schedule: starter,
-            tierLine: "Starter + AI Receptionist answers every missed call.",
+            tierLine: "Pro answers every missed call.",
             tierRest: "The whole system, with the calendar and texting left to Growth.",
             leadIn: "Everything in Starter, plus",
             items: [
@@ -129,13 +129,13 @@ function planCards(leadTextsLive: boolean, websiteCheckoutReady: boolean): PlanC
         },
         {
             /* Growth leads with the calendar (copy batch G4, 2026-11-25: the pipeline moved down to
-               Starter + AI); the 60-second callback is its highlight underneath. "Within about a minute" matches the contract's "typically within
+               Pro); the 60-second callback is its highlight underneath. "Within about a minute" matches the contract's "typically within
                sixty (60) seconds". */
             key: "growth",
             name: "Growth",
             schedule: growth,
             tierLine: "Growth works them like a team would.",
-            leadIn: "Everything in Starter + AI Receptionist, plus",
+            leadIn: "Everything in Pro, plus",
             items: [
                 { strong: "A calendar for every job.", text: "Book job visits, estimates and follow-up calls against each customer, in one month view." },
                 {

@@ -7,7 +7,7 @@ import { SCHEDULES, WEB_ONLY_SCHEDULE } from "./legal/schedules";
  *
  * Xander (24 Nov 2026): build the pages with the prices in, because the new plans land soon.
  * The plan change adds a website-only plan with the id `website` ("Starter", $97) and renames
- * today's `starter` to "Starter + AI Receptionist" ($297). So:
+ * today's `starter` to "Pro" ($297). So:
  *
  *  - `WEBSITE_PLAN` is `SCHEDULES.website` once it exists, and until then today's website-only
  *    schedule. Both are the cheapest way to get the website, so the website and hosting pages'

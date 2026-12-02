@@ -17,7 +17,7 @@ export const runtime = "nodejs";
 
 /**
  * The portal calendar. Growth and Enterprise only, behind its own `calendar` gate (schema v1.47.0;
- * it shared `crm` with Customers until Customers came down to Starter + AI), re-checked on every
+ * it shared `crm` with Customers until Customers came down to Pro), re-checked on every
  * handler.
  *
  * GET is everything the calendar page draws in one request: the appointments, the open

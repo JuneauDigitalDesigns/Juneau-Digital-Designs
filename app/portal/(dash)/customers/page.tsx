@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 /**
  * The customer CRM.
  *
- * Gated on `crm` (Starter + AI, Growth, Enterprise + live; schema v1.47.0). A website-plan client
+ * Gated on `crm` (Pro, Growth, Enterprise + live; schema v1.47.0). A website-plan client
  * is not redirected or 404'd — the section renders the upsell showcase instead, because a locked tab they can open is the only
  * way they learn the feature exists.
  */

@@ -8,10 +8,10 @@ import { STAGES } from "./stages";
 /**
  * What a website-plan client sees on Customers — mockup M6a.
  *
- * Since schema v1.47.0 (2026-11-25) only the website plan reaches this page: Starter + AI
- * Receptionist has the Customers board itself, so the offer here is Starter + AI, in the words of
+ * Since schema v1.47.0 (2026-11-25) only the website plan reaches this page: Pro
+ * Receptionist has the Customers board itself, so the offer here is Pro, in the words of
  * copy batch G8 (approved word for word). The website plan gets no demo (D5), so the Growth demo
- * that used to open from here moved to the board (`GrowthDemoOnArrival`), where Starter + AI
+ * that used to open from here moved to the board (`GrowthDemoOnArrival`), where Pro
  * arrives with `?demo=growth`.
  *
  * The tab is never hidden. That follows the existing rule in `PortalChrome`: a locked tab is the
@@ -38,7 +38,7 @@ export default function StarterShowcase() {
                     </h2>
                     <p className="mt-2.5 text-[14.5px] leading-relaxed max-w-[56ch]" style={{ color: "var(--fg-2)" }}>
                         {/* Copy batch G8, approved word for word (2026-11-25). */}
-                        You already see every web inquiry in your Inbox. Starter + AI Receptionist adds the next step: a place to track each one until the job is won, with an AI receptionist answering the calls you miss.
+                        You already see every web inquiry in your Inbox. Pro adds the next step: a place to track each one until the job is won, with an AI receptionist answering the calls you miss.
                     </p>
                     <ul className="mt-4 space-y-2.5 list-none p-0">
                         {[
@@ -88,12 +88,12 @@ export default function StarterShowcase() {
                 </span>
                 <span>
                     <b style={{ color: "var(--accent)" }}>Example only.</b> This is a preview of what the
-                    Customers board looks like on Starter + AI Receptionist. <b>None of it is your data.</b>
+                    Customers board looks like on Pro. <b>None of it is your data.</b>
                 </span>
             </div>
 
             <p className="sr-only">
-                {"A preview of the Starter + AI Receptionist customer board: six columns from Lead through to Won and Lost, each holding customer cards."}
+                {"A preview of the Pro customer board: six columns from Lead through to Won and Lost, each holding customer cards."}
             </p>
 
             <div className="portal-ghost p-4" aria-hidden="true">
