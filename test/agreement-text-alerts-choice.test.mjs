@@ -196,12 +196,25 @@ test("/terms/accept: the choice is checked by the same rule", () => {
     assert.equal(validateAgreementSubmission(submission({ smsChoice: "yes", smsConsent: true, alertPhone: CELL })), null);
     assert.equal(validateAgreementSubmission(submission({ smsChoice: "no" })), null);
     assert.equal(validateAgreementSubmission(submission({ smsChoice: "no", alertPhone: CELL })), CHOOSE);
-    // The website plan (D9): no cards, nothing to choose; consent is still refused.
-    assert.equal(validateAgreementSubmission(submission({ plan: "website", receptionistMode: undefined })), null);
-    assert.equal(
-        validateAgreementSubmission(submission({ plan: "website", receptionistMode: undefined, smsChoice: "yes", smsConsent: true, alertPhone: CELL })),
-        "Text alerts require a receptionist",
-    );
+    // The website plan. Its one text is the new-lead text (D9 reversed 2026-12-02), which only v2+
+    // wording names. Under v1 wording, or none: no cards, nothing to choose, consent refused.
+    const website = (o = {}) => submission({ plan: "website", receptionistMode: undefined, ...o });
+    assert.equal(validateAgreementSubmission(website()), null);
+    for (const version of [undefined, "sms-consent-v1"]) {
+        assert.equal(
+            validateAgreementSubmission(website({ smsChoice: "yes", smsConsent: true, alertPhone: CELL, smsConsentVersion: version })),
+            "Text alerts require a receptionist",
+            String(version),
+        );
+    }
+    // Under v2+ wording it may opt in, by the same rules as every plan.
+    for (const version of ["sms-consent-v2", "sms-consent-v3"]) {
+        const yes = { smsChoice: "yes", smsConsentVersion: version };
+        assert.equal(validateAgreementSubmission(website({ ...yes, smsConsent: true, alertPhone: CELL })), null, version);
+        assert.equal(validateAgreementSubmission(website({ ...yes, alertPhone: CELL })), TICK, version);
+        assert.equal(validateAgreementSubmission(website({ ...yes, smsConsent: true, alertPhone: "555" })), NUMBER, version);
+    }
+    assert.equal(validateAgreementSubmission(website({ smsChoice: "no" })), null);
     // Website-only as a Starter variant is refused outright since v1.45.0 (D14).
     assert.equal(
         validateAgreementSubmission(submission({ plan: "starter", receptionistMode: "declined" })),
@@ -356,6 +369,21 @@ for (const file of ["app/components/agreement/AgreeLinkClient.tsx", "app/compone
         assert.doesNotMatch(src, /SmsSkipNotice|smsSkipNotice|alertPhoneProblem/, "the old notice and number rule are gone");
     });
 }
+
+test("/terms/accept offers the website plan the choice only under wording that names new-lead texts", () => {
+    // D9 (2026-11-24) never offered it; reversed 2026-12-02. Under v1 the opt-in is call
+    // summaries, which a site with no calls never gets, so it stays hidden there.
+    const src = readFileSync(new URL("../app/components/agreement/AgreementClient.tsx", import.meta.url), "utf8");
+    assert.match(
+        src,
+        /const offersTextAlerts = hasReceptionist \|\| \(isWebsitePlan && consentNamesLeadTexts\(smsConsentCopy\.version\)\);/,
+    );
+    assert.match(src, /\{offersTextAlerts && \(\s*<SmsOptIn/);
+    assert.equal(choice.consentNamesLeadTexts("sms-consent-v1"), false);
+    assert.equal(choice.consentNamesLeadTexts(undefined), false);
+    assert.equal(choice.consentNamesLeadTexts("sms-consent-v2"), true);
+    assert.equal(choice.consentNamesLeadTexts("sms-consent-v3"), true);
+});
 
 test("the 'Continue without text alerts?' notice is removed", () => {
     for (const f of ["app/lib/sms-skip-notice.mjs", "app/components/agreement/SmsSkipNotice.tsx", "test/agreement-sms-skip-notice.test.mjs"]) {

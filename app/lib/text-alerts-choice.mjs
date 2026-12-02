@@ -46,6 +46,19 @@ export const TEXT_ALERTS_HEADING = "TEXT ALERTS · CHOOSE ONE";
  */
 
 /**
+ * Whether the opt-in with this version names new-lead texts: v2 and v3 do, v1 (call summaries and
+ * service alerts) does not. A website-only order has no calls, so this is the only wording it can
+ * consent under (D9, which offered it nothing, was reversed on 2026-12-02). The pages and both
+ * agreement routes ask this, so they agree on when a website-only buyer is offered texts.
+ *
+ * @param {unknown} consentVersion
+ * @returns {boolean}
+ */
+export function consentNamesLeadTexts(consentVersion) {
+  return consentVersion === "sms-consent-v2" || consentVersion === "sms-consent-v3";
+}
+
+/**
  * The cards for the campaign the page's opt-in shows, named by that opt-in's version
  * (`SmsConsentCopy.version`, which `smsConsentCopy()` picks from `OWNER_TEXT_CAMPAIGN`), so the
  * cards and the box are always on one campaign. Anything but v2 is v1, as the switch is.
@@ -58,7 +71,7 @@ export const TEXT_ALERTS_HEADING = "TEXT ALERTS · CHOOSE ONE";
  */
 export function textAlertsCards(consentVersion) {
   // v3 is the v2 campaign's text since 2026-11-18; v2 its first. Both get the v2 cards.
-  if (consentVersion === "sms-consent-v2" || consentVersion === "sms-consent-v3") {
+  if (consentNamesLeadTexts(consentVersion)) {
     return {
       heading: TEXT_ALERTS_HEADING,
       yes: {

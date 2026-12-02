@@ -61,8 +61,9 @@ type PlanCard = {
  *
  * Rules the four-plan lineup sets, both deliberate:
  *
- *  - **Starter claims nothing about the phone.** No receptionist, no call capture, no minutes,
- *    and no lead texts (website-only owners get none, D9). It is the website plan.
+ *  - **Starter claims nothing about the phone.** No receptionist, no call capture, no minutes.
+ *    It is the website plan. Its owners do get the new-lead text since D9 was reversed
+ *    (2026-12-02), but the approved card doesn't claim it; saying so is a copy change for Xander.
  *  - **Each card says what it adds over the one before**, in three lines under "Everything in X,
  *    plus". Minutes are a footnote, never a headline.
  *

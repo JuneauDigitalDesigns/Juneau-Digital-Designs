@@ -290,7 +290,12 @@ test("the end-of-call brief is GSM-7 and one segment however long the name", asy
     assert.ok(body.length <= 160, `${body.length} chars: ${body}`);
 });
 
-/* ── D9: website-only sites get no lead texts (Xander, 2026-11-24) ─────────── */
+/* ── every plan gets the new-lead text (Xander, 2026-12-02, reversing D9) ───── */
+/*
+ * D9 (2026-11-24) held a website-only site's leads to the portal inbox, with no text. Reversed on
+ * 2026-12-02: the website plan's owner is texted exactly like every other plan's. What still
+ * decides it is the campaign switch and consent, which these pin for the website plan too.
+ */
 
 /** A real account record with two sites: one on the website plan, one with the receptionist. */
 function seedMixedAccount(email = OWNER_EMAIL) {
@@ -309,45 +314,42 @@ function seedMixedAccount(email = OWNER_EMAIL) {
     );
 }
 
-test("D9: a lead on a website-plan site texts nobody, even with consent, under v2", async () => {
-    seedMixedAccount();
-    seedConsent("granted");
+for (const [label, slug] of [
+    ["the website plan", "arthurs-site-only"],
+    ["a legacy website-only Starter (starter + declined)", "arthurs-legacy"],
+    ["a receptionist site", "arthurs-plumbing"],
+]) {
+    test(`a lead on ${label}, with consent, under v2: one text to the owner`, async () => {
+        seedMixedAccount();
+        seedConsent("granted");
 
-    const result = await notifyOwnerOfLead({ acctScope: ACCT, slug: "arthurs-site-only", name: "Maria Lopez" });
+        const result = await notifyOwnerOfLead({ acctScope: ACCT, slug, name: "Maria Lopez" });
 
-    assert.deepEqual(result, { sent: false, reason: "not-on-plan" });
-    assert.equal(twilioCalls.length, 0);
-});
+        assert.equal(result.sent, true);
+        assert.equal(twilioCalls.length, 1);
+        assert.equal(twilioCalls[0].To, OWNER_PHONE);
+        assert.equal(twilioCalls[0].From, NOTIFICATION_NUMBER);
+    });
+}
 
-test("D9: a legacy website-only Starter (starter + declined) is gated the same way", async () => {
-    seedMixedAccount();
-    seedConsent("granted");
-
-    const result = await notifyOwnerOfLead({ acctScope: ACCT, slug: "arthurs-legacy", name: "Maria Lopez" });
-
-    assert.deepEqual(result, { sent: false, reason: "not-on-plan" });
-    assert.equal(twilioCalls.length, 0);
-});
-
-test("D9: the same account's receptionist site still texts: the gate is per site, not per account", async () => {
-    seedMixedAccount();
-    seedConsent("granted");
-
-    const result = await notifyOwnerOfLead({ acctScope: ACCT, slug: "arthurs-plumbing", name: "Maria Lopez" });
-
-    assert.equal(result.sent, true);
-    assert.equal(twilioCalls.length, 1);
-});
-
-test("D9: the website gate holds under v1 too, ahead of the campaign pause", async () => {
+test("a website-plan lead under v1 is paused like every other plan's: no text", async () => {
     seedMixedAccount();
     seedConsent("granted");
     process.env.OWNER_TEXT_CAMPAIGN = "v1";
     try {
         const result = await notifyOwnerOfLead({ acctScope: ACCT, slug: "arthurs-site-only", name: "Maria Lopez" });
-        assert.deepEqual(result, { sent: false, reason: "not-on-plan" });
+        assert.deepEqual(result, { sent: false, reason: "paused" });
     } finally {
         process.env.OWNER_TEXT_CAMPAIGN = "v2";
     }
+    assert.equal(twilioCalls.length, 0);
+});
+
+test("a website-plan lead with no consent, under v2: no text", async () => {
+    seedMixedAccount();
+
+    const result = await notifyOwnerOfLead({ acctScope: ACCT, slug: "arthurs-site-only", name: "Maria Lopez" });
+
+    assert.deepEqual(result, { sent: false, reason: "no-consent" });
     assert.equal(twilioCalls.length, 0);
 });

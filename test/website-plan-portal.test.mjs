@@ -3,7 +3,7 @@
  *
  * `website` is shown as "Starter"; `starter` is "Starter + AI Receptionist". What a website-plan
  * client sees follows decisions D5 (one upsell, to the receptionist, never to Growth; no calls),
- * D6 (the upgrade is the agreement then a prorated charge), D9 (no lead texts) and B4 (past calls
+ * D6 (the upgrade is the agreement then a prorated charge), D9 (no lead texts; reversed 2026-12-02) and B4 (past calls
  * stay viewable, read-only), in the copy Xander approved word for word (the copy batch, C1 to C8
  * and E5).
  *
@@ -271,18 +271,23 @@ test("the tour's sample Inbox has no calls for a website client", () => {
     assert.ok(answer.body.items.every((i) => i.source !== "call"));
 });
 
-/* ── lead texts (D9) ───────────────────────────────────────────────────────── */
+/* ── lead texts (D9 reversed, 2026-12-02) ──────────────────────────────────── */
 
-test("an account of only website sites has no Text alerts card; a mixed one says which sites it covers (C7)", () => {
+test("every account has the Text alerts card, website-only included, and no 'which sites' note", () => {
+    // D9 hid the card from an all-website account and told a mixed one that Starter leads stay
+    // in the Inbox. The website plan's owner gets the new-lead text now, so both went.
     const page = read("app/portal/(dash)/settings/page.tsx");
-    assert.match(page, /textAlertSites=/);
+    assert.doesNotMatch(page, /textAlertSites/);
     const section = read("app/components/portal/SettingsSection.tsx");
-    assert.match(section, /textAlertSites !== "none" && \(/);
-    assert.ok(
-        section.includes(
-            "Lead texts cover your sites with the AI receptionist. Leads from Starter sites stay in your Inbox.",
-        ),
-    );
+    assert.match(section, /^\s*<SmsAlertsSection consent=\{smsConsent\}/m, "rendered unconditionally");
+    assert.ok(!section.includes("Leads from Starter sites stay in your Inbox."));
+});
+
+test("the portal opt-in no longer refuses an all-website-only account", () => {
+    const route = read("app/api/portal/sms-consent/route.ts");
+    assert.doesNotMatch(route, /code: "not-on-plan"/);
+    // The campaign gate stays: under v1 the portal is turn-off only, for every plan.
+    assert.match(route, /code: "opt-in-closed"/);
 });
 
 test("Home shows no calls row or after-hours tile for the website plan, and Billing no minutes meter", () => {

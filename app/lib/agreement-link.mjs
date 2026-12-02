@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { ALERT_PHONE_UNTICKED_ERROR, alertPhoneProblem } from "./agreement-phone.mjs";
-import { textAlertsChoiceError } from "./text-alerts-choice.mjs";
+import { consentNamesLeadTexts, textAlertsChoiceError } from "./text-alerts-choice.mjs";
 
 /**
  * The rules of an order's private agreement link. Pure, so the test runs the same code the
@@ -84,10 +84,14 @@ export function agreementSubmissionError(body, expectedTermsHash) {
  * @param {{ plan?: string, receptionistMode?: string }} order
  */
 export function agreementConsentError(body, order) {
-  // D9 (2026-11-24): the website plan's owners get no texts, like a legacy website-only order.
-  const noTexts = order?.plan === "website" || order?.receptionistMode === "declined";
-  // The two-card choice (`text-alerts-choice.mjs`). A website-only order has no cards and nothing
-  // to text about, so only a claim of consent is refused there, as before.
+  // A website-only order (the website plan, or a legacy declined one) has no calls; its one text is
+  // the new-lead text, which every plan gets since D9's reversal (2026-12-02). So it may consent
+  // under wording that names that text (v2+), and under v1 has nothing to text about.
+  const noTexts =
+    (order?.plan === "website" || order?.receptionistMode === "declined") &&
+    !consentNamesLeadTexts(body?.smsConsentVersion);
+  // The two-card choice (`text-alerts-choice.mjs`). Where there is nothing to text about there are
+  // no cards, so only a claim of consent is refused there, as before.
   if (body?.smsChoice !== undefined && !noTexts) {
     return textAlertsChoiceError({ choice: body.smsChoice, smsConsent: body.smsConsent, alertPhone: body.alertPhone });
   }
