@@ -30,6 +30,35 @@ const str = (v: unknown, max: number): string | null => {
     return t ? t.slice(0, max) : null;
 };
 
+/**
+ * Read the body with a hard byte cap, so a valid-token holder can't stream an oversize payload
+ * into memory past the content-length pre-check (which is absent or lies on a chunked request).
+ * Returns the text, or null the moment the stream exceeds `max`.
+ */
+async function readCappedBody(request: Request, max: number): Promise<string | null> {
+    const stream = request.body;
+    if (!stream) return await request.text(); // No stream to meter (e.g. empty body).
+    const reader = stream.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    try {
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (!value) continue;
+            total += value.byteLength;
+            if (total > max) {
+                await reader.cancel();
+                return null;
+            }
+            chunks.push(value);
+        }
+    } finally {
+        reader.releaseLock();
+    }
+    return new TextDecoder().decode(Buffer.concat(chunks));
+}
+
 export async function POST(request: Request) {
     // Length-check before parsing: a 50 MB body should cost a header read, not a JSON parse.
     const declared = Number(request.headers.get("content-length") ?? 0);
@@ -60,8 +89,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Too many requests" }, { status: 429 });
     }
 
-    const raw = await request.text();
-    if (raw.length > MAX_BODY_BYTES) {
+    const raw = await readCappedBody(request, MAX_BODY_BYTES);
+    if (raw === null) {
         return NextResponse.json({ error: "Payload too large" }, { status: 413 });
     }
 
