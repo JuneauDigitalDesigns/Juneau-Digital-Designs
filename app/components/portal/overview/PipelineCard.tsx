@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card } from "../ui/Card";
 import { STAGE_COLOR, STAGE_LABEL } from "../crm/stages";
+import { SCHEDULES } from "@/app/lib/legal/schedules";
 import {
     OPEN_STAGES,
     dollars,
@@ -194,8 +195,8 @@ export function ReceptionistUpsellPanel({ href }: { href: string }) {
                 </h2>
                 <p style={{ fontSize: "13.5px", color: "var(--fg-2)", lineHeight: 1.4, margin: 0 }}>
                     It answers your calls 24/7 when you miss them, takes the caller&apos;s name, number and what
-                    the job is, and puts the lead in your Inbox. Pro is $297 a month,
-                    with no new onboarding fee.
+                    the job is, and puts the lead in your Inbox. Pro is {dollars(SCHEDULES.starter.monthlyPrice)} a
+                    month, with no new onboarding fee.
                 </p>
                 <div className="flex gap-2.5 mt-1.5">
                     <Link

@@ -22,6 +22,7 @@ import {
     upgradeHref,
 } from "../app/portal/types.ts";
 import { cancellationCardText } from "../app/lib/plan-change-copy.ts";
+import { SCHEDULES } from "../app/lib/legal/schedules.ts";
 import { BILLING_COPY } from "../app/lib/billing-tab.ts";
 import { callSource } from "../app/lib/call-source.ts";
 import { sampleInbox } from "../app/components/portal/tour/sample-data.ts";
@@ -77,11 +78,13 @@ test("the website plan's Home panel and locked pages say the approved words and 
     for (const line of [
         "Add the AI receptionist",
         "When you can&apos;t pick up",
-        "Pro is $297 a month,",
-        "with no new onboarding fee.",
+        "Pro is {dollars(SCHEDULES.starter.monthlyPrice)} a",
+        "month, with no new onboarding fee.",
     ]) {
         assert.ok(panel.includes(line), line);
     }
+    // Repriced 2026-12-03: the price is derived from Schedule A, not a literal, so it can't drift.
+    assert.equal(SCHEDULES.starter.monthlyPrice, 197);
     const customers = read("app/components/portal/crm/StarterShowcase.tsx");
     assert.match(customers, /Turn the people who contact you into repeat customers/);
     // Copy batch G8 (2026-11-25): the website plan's Customers page offers Pro.
