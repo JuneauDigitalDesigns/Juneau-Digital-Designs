@@ -155,6 +155,36 @@ test("v2: opt-in, number change and turning off all work, each recorded under to
     assert.equal(off.body.consent.status, "revoked");
 });
 
+test("v2: the bug Xander reported — opt out, then opt back in from Settings — now works", async () => {
+    process.env.OWNER_TEXT_CAMPAIGN = "v2";
+    seedV2Consent();
+
+    const off = await post({ enabled: false });
+    assert.equal(off.status, 200);
+    assert.equal(off.body.consent.status, "revoked");
+    // A revocation clears the account's pointer (sms-consent.ts), so the very next read sees
+    // no consent at all — the same shape as a client who never opted in.
+    assert.equal(await getConsentStateForAccount(EMAIL), null);
+
+    const backOn = await post({ enabled: true, phone: "(407) 555-0123" });
+    assert.equal(backOn.status, 200);
+    assert.equal(backOn.body.consent.phone, PHONE);
+    assert.equal(backOn.body.consent.status, "granted");
+
+    const state = await getConsentStateForAccount(EMAIL);
+    assert.ok(isDeliverable(state), "deliverable again after re-opting in");
+    assert.equal(state.phone, PHONE);
+
+    const log = await getConsentLog(PHONE);
+    assert.equal(log.length, 3, "grant, revoke, re-grant — the original grant is never edited");
+    assert.equal(log[0].action, "granted");
+    assert.equal(log[1].action, "revoked");
+    assert.equal(log[1].source, "portal-settings");
+    assert.equal(log[2].action, "granted");
+    assert.equal(log[2].source, "portal-settings");
+    assert.equal(log[2].consentTextVersion, "sms-consent-v3", "the re-grant records the words shown at that moment, not the original ones");
+});
+
 /* ── nothing stored is invalidated ────────────────────────────────────────── */
 
 test("a consent stored under v2 stays valid and deliverable under v1, byte for byte", async () => {
@@ -225,4 +255,11 @@ test("v2 Settings: as before, with the button saying text alerts", () => {
     assert.doesNotMatch(off, /call alerts/i);
     assert.ok(off.includes(SMS_CONSENT_V2.text.slice(0, 60)), "today's consent text beside the box");
     assert.match(textOf(settings("v2", { phone: PHONE, status: "granted" })), /Update number/);
+});
+
+test("v2 Settings: after opting out, the card still offers to opt back in — the v1 bug does not recur", () => {
+    const card = alertsCard(settings("v2", { phone: PHONE, status: "revoked" }));
+    assert.notEqual(card, "", "the card itself is still rendered, unlike SmsAlertsOffOnly under v1");
+    assert.match(card, /Turn on text alerts/);
+    assert.doesNotMatch(card, /Text alerts are on\./);
 });
