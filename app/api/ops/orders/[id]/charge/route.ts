@@ -60,7 +60,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
 
     try {
         const result = await chargeMotoOrder(order, body.amountCents, body.paymentMethodId);
-        if (result.outcome === "paid") return NextResponse.json({ ok: true, ...result });
+        if (result.outcome === "paid" || result.outcome === "card-saved") return NextResponse.json({ ok: true, ...result });
         return NextResponse.json({ ok: false, outcome: result.outcome, error: result.message, order }, { status: 402 });
     } catch (e) {
         if (e instanceof MotoError) return NextResponse.json({ error: e.message, code: e.code, order }, { status: e.status });

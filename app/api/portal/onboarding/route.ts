@@ -26,6 +26,7 @@ import {
 } from "@/app/lib/onboarding-submission";
 import { verifyAgencyHuman } from "@/app/lib/agency-lead-gate";
 import { requestHost } from "@/app/lib/turnstile-verify";
+import { startTrialAtSubmission } from "@/app/lib/trial-billing";
 
 /** Deep-clone replacing every empty string with null. */
 function normalizeEmpties(value: unknown): unknown {
@@ -165,6 +166,11 @@ export async function POST(request: Request) {
             }
         }
 
+        // A 14-day free trial starts now, keyed to this submission: its subscription's trial ends
+        // exactly fourteen days after `submittedAt`, when both fees are charged (2026-12-03).
+        const submittedAt = Date.now();
+        const trialStart = await startTrialAtSubmission({ site, accountEmail: account.email, submittedAtMs: submittedAt });
+
         // Promote the pending site to "building" with the real wizard data.
         try {
             await completeSiteOnboarding(account.email, sessionId, {
@@ -172,7 +178,8 @@ export async function POST(request: Request) {
                 name: brandName || "(unnamed)",
                 plan: selectedPlan,
                 status: "building",
-                onboardingCompletedAt: Date.now(),
+                onboardingCompletedAt: submittedAt,
+                ...(trialStart ?? {}),
                 /**
                  * The activation choice, recorded on the site the moment it is made.
                  *

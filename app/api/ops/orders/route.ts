@@ -10,7 +10,7 @@ import {
     releaseSlug,
     saveOrder,
 } from "@/app/lib/operator-orders";
-import { accountFacts, parseOrderFields, termsView } from "@/app/lib/operator-order-input";
+import { accountFacts, parseOrderFields, termsView, trialRefusal } from "@/app/lib/operator-order-input";
 
 export const runtime = "nodejs";
 
@@ -53,6 +53,8 @@ export async function POST(request: Request) {
     if (facts.slugOnAccount) {
         return NextResponse.json({ error: "That Site ID is already one of this client's sites.", code: "slug-taken" }, { status: 409 });
     }
+    const noTrial = trialRefusal(fields, facts.agreementKind);
+    if (noTrial) return NextResponse.json({ error: noTrial, code: "trial-not-offered" }, { status: 409 });
 
     const id = prior?.id ?? newOrderId();
     if (!(await claimSlug(fields.siteSlug, id))) {

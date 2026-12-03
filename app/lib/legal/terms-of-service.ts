@@ -50,6 +50,25 @@ import type { Block, SectionDef, SubsectionDef } from "./types";
 
 export type TermsCampaign = OwnerTextCampaign;
 
+/**
+ * The 14-day free trial (Xander, 2026-12-03: "Approve as recommended", on the drafted wording).
+ * Word for word; don't reword without his sign-off.
+ *
+ * Rendered ONLY on the terms of an order closed on a free trial, never on the standard text, so
+ * every standard agreement keeps its exact words and hash. The trial terms are their own variant
+ * (`getTermsForPlan(plan, { trial: true })`), hashed as `{plan}:trial`, as web-only is.
+ *
+ * - `TRIAL_FEES_SENTENCE_*`: Section 2.1's "charged at checkout" sentence, and its trial form.
+ * - `TRIAL_CLAUSE`: the "Free trial" subsection, appended as the LAST subsection of Section 2 so
+ *   no existing clause number moves.
+ */
+export const TRIAL_FEES_SENTENCE_STANDARD = "The first month's fee and the one-time onboarding fee are charged at checkout.";
+export const TRIAL_FEES_SENTENCE_TRIAL =
+  "The first month's fee and the one-time onboarding fee are charged at checkout, or when your free trial ends if you start with one.";
+export const TRIAL_CLAUSE_HEADING = "Free trial";
+export const TRIAL_CLAUSE =
+  "If you start with a free trial, nothing is charged at checkout. Your free trial lasts fourteen (14) days from the day you submit your onboarding form. When it ends, we charge the first month's fee and the one-time onboarding fee to the payment method you gave us, and each later monthly fee on the same day of the month. If you cancel before your free trial ends, nothing is charged and the Service ends on the day you cancel. The licence in Section 6.4 starts once the onboarding fee is paid.";
+
 export const TERMS_VERSIONS: Record<TermsCampaign, string> = { v1: "v8.0", v2: "v8.1" };
 
 /** The version for a campaign. Defaults to the live switch. */

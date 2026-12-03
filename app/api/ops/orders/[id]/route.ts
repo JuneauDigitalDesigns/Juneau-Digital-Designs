@@ -6,6 +6,7 @@ import { stripe } from "@/app/lib/stripe";
 import { sessionSettled } from "@/app/lib/pay-link.mjs";
 import { provisionPaidSession } from "@/app/lib/checkout-fulfillment";
 import { orderAgreementSummary } from "@/app/lib/order-agreement-summary";
+import { orderTrialView } from "@/app/lib/trial-billing";
 
 export const runtime = "nodejs";
 
@@ -49,5 +50,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
         order,
         ...termsView(order, order.agreementKind ?? "master"),
         agreement: await orderAgreementSummary(order),
+        // A free-trial order: whether its clock has started, and whether it needs Start trial billing.
+        trial: await orderTrialView(order).catch(() => null),
     });
 }

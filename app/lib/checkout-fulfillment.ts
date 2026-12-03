@@ -12,7 +12,9 @@ import { doubleOptInEnabled, promotePendingConsent } from "./sms-consent";
 import { sendSms } from "./twilio";
 import { sendOpsNotice } from "./ops-notice";
 import { isPlanSlug } from "./plan-ids.mjs";
-import type { PortalPlan } from "@jdd/schema";
+import { isTrialSetupSession } from "./trial-billing-rules.mjs";
+import { savedCardOfSetupSession } from "./trial-billing";
+import { isTrialOrder, TRIAL_DAYS, type PortalPlan } from "@jdd/schema";
 import type { ReceptionistMode } from "./agreement-types";
 
 /**
@@ -58,6 +60,8 @@ export interface FulfilledSession {
    * because only the first caller holds the portal invite link). The webhook skips its send.
    */
   welcomeSent?: boolean;
+  /** Closed on the free trial: the card is saved and nothing has been charged. */
+  trial?: boolean;
 }
 
 /**
@@ -107,6 +111,13 @@ export async function provisionPaidSession(
    * wrong slug in for every later caller.
    */
   if (session.metadata?.order_id) return provisionOperatorOrder(session);
+
+  // A setup-mode session saves a card and charges nothing. Only an operator order's free trial
+  // opens one (above); anything else here is not a purchase and must never create a site.
+  if (session.mode === "setup") {
+    console.warn("[fulfillment] setup-mode session with no order, not fulfilled", session.id);
+    return null;
+  }
 
   const agreementId = session.metadata?.agreement_id;
   const purchaseId = session.metadata?.purchase_id;
@@ -276,6 +287,24 @@ async function activateHeldConsent(agreementId: string, email: string): Promise<
  * status, and the welcome email's NX claim on the session id.
  */
 async function provisionOperatorOrder(session: Stripe.Checkout.Session): Promise<FulfilledSession | null> {
+  // A free-trial order's link saved a card and charged nothing (2026-12-03).
+  if (session.mode === "setup") {
+    if (!isTrialSetupSession(session)) {
+      console.error("[fulfillment] setup-mode session that isn't a trial, not fulfilled", session.id);
+      return null;
+    }
+    const card = await savedCardOfSetupSession(session);
+    if (!card) {
+      console.error("[fulfillment] trial session completed with no saved card, not fulfilled", session.id);
+      return null;
+    }
+    return fulfilOperatorPayment(session.metadata?.order_id ?? "", {
+      ref: session.id,
+      checkoutSessionId: session.id,
+      ...(typeof session.customer === "string" ? { customerId: session.customer } : {}),
+      trialCard: card,
+    });
+  }
   return fulfilOperatorPayment(session.metadata?.order_id ?? "", {
     ref: session.id,
     checkoutSessionId: session.id,
@@ -309,6 +338,12 @@ export interface OperatorPayment {
    * would find nothing. The link path is left as it was (plan O3).
    */
   recordSubscriptionOnSite?: boolean;
+  /**
+   * A free-trial order (2026-12-03): the card that was saved, nothing charged. Required for a
+   * trial order and refused on any other, so a saved card can never settle a paid order and a
+   * payment can never settle a trial as if nothing was charged.
+   */
+  trialCard?: string;
 }
 
 /**
@@ -358,6 +393,15 @@ async function fulfilHoldingLock(orderId: string, payment: OperatorPayment): Pro
   };
   if (order.status === "fulfilled") return result;
 
+  // A trial is settled by a saved card and nothing else; a paid order by a payment and nothing
+  // else. A mismatch is refused before anything is written.
+  const trial = isTrialOrder(order);
+  if (trial !== Boolean(payment.trialCard)) {
+    console.error("[fulfillment] trial/payment mismatch, not fulfilled", orderId, payment.ref, { trial, card: Boolean(payment.trialCard) });
+    return null;
+  }
+  if (trial) result.trial = true;
+
   const agreement = order.agreementId ? await getAgreement(order.agreementId) : null;
   if (!agreement) console.warn("[fulfillment] operator order has no agreement record", orderId, order.agreementId);
 
@@ -378,6 +422,8 @@ async function fulfilHoldingLock(orderId: string, payment: OperatorPayment): Pro
     ...(agreement ? { agreementPdfUrl: agreement.pdfUrl, agreementVersion: agreement.agreementVersion } : {}),
     ...(payment.customerId ? { stripeCustomerId: payment.customerId } : {}),
     ...(payment.recordSubscriptionOnSite && payment.subscriptionId ? { stripeSubscriptionId: payment.subscriptionId } : {}),
+    // The card the trial charges when it ends. The clock starts at the onboarding form.
+    ...(payment.trialCard ? { trial: { days: TRIAL_DAYS, paymentMethodId: payment.trialCard } } : {}),
   });
   console.log("[fulfillment] operator site created", email, order.siteSlug, order.plan);
 
@@ -411,13 +457,22 @@ async function fulfilHoldingLock(orderId: string, payment: OperatorPayment): Pro
   // the money moved, so the site above stands, and the order is left for a human to look at.
   let current = order;
   if (current.status === "awaiting-payment" || current.status === "expired") {
-    current = await transitionOrder(current, "paid", { kind: "paid", text: "Payment received" }, {
+    const settled = payment.trialCard
+      ? // Nothing was charged: no `paidAt`, no `amountTotal`. The card is the settlement.
+        { event: { kind: "card-saved", text: "Card saved for the free trial. Nothing charged" }, fields: { cardSavedAt: Date.now(), paymentMethodId: payment.trialCard } }
+      : {
+          event: { kind: "paid", text: "Payment received" },
+          fields: {
+            ...(payment.subscriptionId ? { subscriptionId: payment.subscriptionId } : {}),
+            ...(payment.amountTotal != null ? { amountTotal: payment.amountTotal } : {}),
+            paidAt: Date.now(),
+          },
+        };
+    current = await transitionOrder(current, "paid", settled.event, {
       payment: {
         ...(current.payment ?? { method: "link" as const, stripeCustomerId: payment.customerId ?? "" }),
         ...(payment.checkoutSessionId ? { checkoutSessionId: payment.checkoutSessionId } : {}),
-        ...(payment.subscriptionId ? { subscriptionId: payment.subscriptionId } : {}),
-        ...(payment.amountTotal != null ? { amountTotal: payment.amountTotal } : {}),
-        paidAt: Date.now(),
+        ...settled.fields,
         ...(payment.tosAcceptedOnStripe != null ? { tosAcceptedOnStripe: payment.tosAcceptedOnStripe } : {}),
       },
     });
@@ -451,6 +506,7 @@ async function fulfilHoldingLock(orderId: string, payment: OperatorPayment): Pro
         ...(order.forwardingNumber ? { forwardingNumber: order.forwardingNumber } : {}),
         siteSlug: order.siteSlug,
         ...(invite.kind === "invitation" ? { inviteUrl: invite.url } : { existingLogin: true }),
+        ...(trial ? { trial: true } : {}),
       });
     } catch (e) {
       // Release the claim so a retry can send it; the console's Resend invite is the backstop.

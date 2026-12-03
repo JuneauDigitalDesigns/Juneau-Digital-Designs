@@ -1,8 +1,17 @@
 import type { PlanSlug } from "../agreement-types";
 import { ownerTextCampaign } from "../owner-text-campaign";
 import { getSchedule, TEXT_ALERT_LINE, TEXT_ALERT_LINE_V2, WEB_ONLY_SCHEDULE } from "./schedules";
-import { buildSections, PREAMBLE, termsVersion, type TermsCampaign } from "./terms-of-service";
-import type { Block, PlanSchedule, ResolvedTerms, Section } from "./types";
+import {
+  buildSections,
+  PREAMBLE,
+  termsVersion,
+  TRIAL_CLAUSE,
+  TRIAL_CLAUSE_HEADING,
+  TRIAL_FEES_SENTENCE_STANDARD,
+  TRIAL_FEES_SENTENCE_TRIAL,
+  type TermsCampaign,
+} from "./terms-of-service";
+import type { Block, PlanSchedule, ResolvedTerms, Section, SectionDef } from "./types";
 
 export { TERMS_VERSION, TERMS_VERSIONS, PROVIDER, termsVersion } from "./terms-of-service";
 export type { TermsCampaign } from "./terms-of-service";
@@ -33,6 +42,12 @@ interface Options {
    * live `OWNER_TEXT_CAMPAIGN`; tests pass it to check both versions.
    */
   campaign?: TermsCampaign;
+  /**
+   * The 14-day free trial variant (2026-12-03): Section 2.1 says the fees are charged when the
+   * trial ends, a "Free trial" clause closes Section 2, and the plan summary says both fees are
+   * charged when it ends. Off by default, so the standard text and its hash never change.
+   */
+  trial?: boolean;
 }
 
 /**
@@ -48,7 +63,8 @@ export function getTermsForPlan(plan: PlanSlug, opts: Options = {}): ResolvedTer
     campaign === "v2"
       ? { ...base, included: base.included.map((l) => (l === TEXT_ALERT_LINE ? TEXT_ALERT_LINE_V2 : l)) }
       : base;
-  const defs = buildSections(campaign).filter((d) => applies(d.plans, plan));
+  const built = buildSections(campaign);
+  const defs = (opts.trial ? withTrial(built) : built).filter((d) => applies(d.plans, plan));
 
   const numById = new Map<string, number>();
   defs.forEach((d, i) => numById.set(d.id, i + 1));
@@ -72,13 +88,43 @@ export function getTermsForPlan(plan: PlanSlug, opts: Options = {}): ResolvedTer
     };
   });
 
-  sections.push(buildScheduleA(schedule, opts.siteNames));
+  sections.push(buildScheduleA(schedule, opts.siteNames, opts.trial));
 
   // The preamble rides as an unnumbered first section (num 0, no heading), so every renderer and
   // the hash take it with the rest of the text.
   sections.unshift({ num: 0, heading: "", intro: PREAMBLE, subsections: [] });
 
   return { version: termsVersion(campaign), plan, sections, schedule };
+}
+
+/**
+ * The trial variant of the sections: Section 2.1's charging sentence in its trial form, and the
+ * "Free trial" clause appended at the end of Section 2. Throws if the sentence it replaces has
+ * moved, so a later edit to Section 2.1 can't silently drop the trial wording.
+ */
+function withTrial(defs: SectionDef[]): SectionDef[] {
+  return defs.map((d) => {
+    if (d.id !== "fees") return d;
+    let replaced = 0;
+    const subsections = d.subsections.map((sub) => ({
+      ...sub,
+      blocks: sub.blocks.map((b): Block => {
+        if (b.kind !== "para" || !b.text.includes(TRIAL_FEES_SENTENCE_STANDARD)) return b;
+        replaced++;
+        return { kind: "para", text: b.text.replace(TRIAL_FEES_SENTENCE_STANDARD, TRIAL_FEES_SENTENCE_TRIAL) };
+      }),
+    }));
+    if (replaced !== 1) throw new Error("Terms: the Section 2.1 charging sentence moved; update the trial variant.");
+    return {
+      ...d,
+      subsections: [...subsections, { heading: TRIAL_CLAUSE_HEADING, blocks: [{ kind: "para", text: TRIAL_CLAUSE }] }],
+    };
+  });
+}
+
+/** The plan summary's onboarding-fee row on trial terms: it is not charged at checkout. */
+function trialFeeRow([label, value]: [string, string]): [string, string] {
+  return [label.replace("(charged once, at checkout)", "(charged once, when your free trial ends)"), value];
 }
 
 function applies(plans: PlanSlug[] | undefined, plan: PlanSlug): boolean {
@@ -106,7 +152,7 @@ function mapBlock(block: Block, fn: (t: string) => string): Block {
  * the renderers treat as "print the heading without a number", and it stays inside the single
  * scroll container so reaching the bottom means the client saw the plan terms too.
  */
-function buildScheduleA(s: PlanSchedule, siteNames?: string[]): Section {
+function buildScheduleA(s: PlanSchedule, siteNames?: string[], trial?: boolean): Section {
   const subsections: Section["subsections"] = [
     {
       num: "",
@@ -116,7 +162,7 @@ function buildScheduleA(s: PlanSchedule, siteNames?: string[]): Section {
     {
       num: "",
       heading: "Plan Fees",
-      blocks: [{ kind: "table", rows: s.feeTable }],
+      blocks: [{ kind: "table", rows: trial ? s.feeTable.map(trialFeeRow) : s.feeTable }],
     },
   ];
 
@@ -148,7 +194,10 @@ function buildScheduleA(s: PlanSchedule, siteNames?: string[]): Section {
     intro: [
       {
         kind: "para",
-        text: `Plan: ${s.name}. $${s.monthlyPrice.toLocaleString("en-US")} per month, plus a one-time onboarding fee of $${s.onboardingFee.toLocaleString("en-US")} charged at checkout.`,
+        // The trial line is Xander's approved wording (2026-12-03).
+        text: trial
+          ? `Plan: ${s.name}. $${s.monthlyPrice.toLocaleString("en-US")} per month, plus a one-time onboarding fee of $${s.onboardingFee.toLocaleString("en-US")}. Both are charged when your 14-day free trial ends.`
+          : `Plan: ${s.name}. $${s.monthlyPrice.toLocaleString("en-US")} per month, plus a one-time onboarding fee of $${s.onboardingFee.toLocaleString("en-US")} charged at checkout.`,
       },
     ],
     subsections,

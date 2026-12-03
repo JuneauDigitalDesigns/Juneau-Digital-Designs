@@ -124,6 +124,11 @@ export interface AgreementSubmission {
    * upgrades) prints both prices: the cover must never state a period nobody picked.
    */
   billingPeriod?: "monthly" | "annual";
+  /**
+   * Signed on the 14-day free-trial terms (2026-12-03): the terms, plan summary and PDF are the
+   * trial variant. Absent means the standard terms. Masters only.
+   */
+  trial?: boolean;
 }
 
 export interface AgreementAudit {
@@ -215,6 +220,8 @@ export interface AgreementRecord {
   forwardingNumber?: string;
   /** The billing period printed on the cover. See `AgreementSubmission.billingPeriod`. */
   billingPeriod?: "monthly" | "annual";
+  /** Signed on the free-trial terms. See `AgreementSubmission.trial`. */
+  trial?: boolean;
   /** The private store's URL. Unusable without the store's token; read through `agreement-store`. */
   pdfUrl: string;
   audit: AgreementAudit;

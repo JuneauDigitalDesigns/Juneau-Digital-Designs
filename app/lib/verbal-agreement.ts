@@ -1,7 +1,7 @@
 import "server-only";
 import { storeAgreementPdf } from "./agreement-store";
 import { randomUUID } from "node:crypto";
-import type { OperatorOrder } from "@jdd/schema";
+import { isTrialOrder, type OperatorOrder } from "@jdd/schema";
 import { generateSignedPdf, hashSubmission } from "./pdf-signer";
 import { hashAddendumForPlan, hashTermsForPlan } from "./legal/hash";
 import { ADDENDUM_VERSION, TERMS_VERSION } from "./legal";
@@ -29,16 +29,24 @@ function isWebOnly(order: OperatorOrder, kind: "master" | "addendum"): boolean {
     return kind === "master" && order.plan === "starter" && order.receptionistMode === "declined";
 }
 
+/**
+ * A 14-day free-trial order (2026-12-03). Masters only: a trial is for a new client's first
+ * site, and order creation refuses one on an addendum, so an addendum never reaches here as one.
+ */
+export function isTrialTerms(order: Pick<OperatorOrder, "pricing">, kind: "master" | "addendum"): boolean {
+    return kind === "master" && isTrialOrder(order);
+}
+
 /** The terms hash the client is agreeing to, for this order and instrument. */
 export function termsHashForOrder(order: OperatorOrder, kind: "master" | "addendum"): string {
     return kind === "addendum"
         ? hashAddendumForPlan(order.plan)
-        : hashTermsForPlan(order.plan, { webOnly: isWebOnly(order, kind) });
+        : hashTermsForPlan(order.plan, { webOnly: isWebOnly(order, kind), trial: isTrialTerms(order, kind) });
 }
 
 /** The read-aloud script for this order. */
 export function scriptForOrder(order: OperatorOrder, kind: "master" | "addendum"): CallScript {
-    return buildCallScript(order.plan, "monthly", { webOnly: isWebOnly(order, kind) });
+    return buildCallScript(order.plan, "monthly", { webOnly: isWebOnly(order, kind), trial: isTrialTerms(order, kind) });
 }
 
 export class TermsChangedError extends Error {
@@ -153,6 +161,7 @@ async function storeOrderAgreement(
         ...(order.receptionistMode ? { receptionistMode: order.receptionistMode } : {}),
         ...(order.forwardingNumber ? { forwardingNumber: order.forwardingNumber } : {}),
         billingPeriod: "monthly",
+        ...(isTrialTerms(order, input.kind) ? { trial: true } : {}),
     };
 
     const audit: AgreementAudit = {
@@ -183,6 +192,7 @@ async function storeOrderAgreement(
         ...(order.receptionistMode ? { receptionistMode: order.receptionistMode } : {}),
         ...(order.forwardingNumber ? { forwardingNumber: order.forwardingNumber.trim() } : {}),
         billingPeriod: "monthly",
+        ...(submission.trial ? { trial: true } : {}),
         pdfUrl,
         audit,
         agreementVersion: input.kind === "addendum" ? ADDENDUM_VERSION : TERMS_VERSION,

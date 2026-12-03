@@ -104,8 +104,12 @@ export function cancellationCardText(input: {
      * Starter), which has no overage to mention (B5). Defaults to true, as before.
      */
     hasMinutes?: boolean;
+    /** A free trial not yet charged (2026-12-03): it ends today and nothing is charged. */
+    trial?: boolean;
 }): string {
     const minutes = input.hasMinutes ?? true;
+    // The free trial, approved word for word by Xander on 2026-12-03.
+    if (input.trial) return "Your free trial ends today, and nothing is charged.";
     // E5 (Terms session, approved 2026-11-24), within 30 days of the first payment.
     if (input.refund) {
         return minutes

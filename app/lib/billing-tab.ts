@@ -8,12 +8,15 @@
  * Don't reword any string in this file without Xander's sign-off.
  */
 
-/** The five statuses the tab shows (§5.2). */
-export type BillingStatusKind = "active" | "cancelling" | "cancelled" | "overdue" | "inactive";
+/**
+ * The statuses the tab shows (§5.2), plus "trial" (the 14-day free trial, 2026-12-03): a trialing
+ * subscription that charges both fees when it ends. It used to read as "Active".
+ */
+export type BillingStatusKind = "active" | "trial" | "cancelling" | "cancelled" | "overdue" | "inactive";
 
 export interface BillingStatus {
     kind: BillingStatusKind;
-    /** For "cancelling": when the service ends (epoch ms). */
+    /** For "cancelling": when the service ends. For "trial": when the trial ends and both fees are charged. Epoch ms. */
     endsAt?: number;
 }
 
@@ -37,10 +40,17 @@ export function billingStatus(input: {
     periodEnd?: number | null;
     /** The portal record's `cancelEffectiveAt`, epoch ms. */
     requestedEndsAt?: number | null;
+    /** Stripe `trial_end`, epoch ms, on a trialing subscription. */
+    trialEnd?: number | null;
 }): BillingStatus {
-    const { status, cancelAt, cancelAtPeriodEnd, periodEnd, requestedEndsAt } = input;
+    const { status, cancelAt, cancelAtPeriodEnd, periodEnd, requestedEndsAt, trialEnd } = input;
     if (status === "canceled") return { kind: "cancelled" };
     if (status === "past_due" || status === "unpaid") return { kind: "overdue" };
+    // A free trial, not yet charged. A trial is cancelled outright (nothing to wait for), so one
+    // set to stop at its end falls through to "Cancelling" below.
+    if (status === "trialing" && trialEnd && !cancelAt && !cancelAtPeriodEnd && !requestedEndsAt) {
+        return { kind: "trial", endsAt: trialEnd };
+    }
     if (status === "active" || status === "trialing") {
         // Every cancellation has a date: `cancel_at`, or the period end that `cancel_at_period_end`
         // stops at, or the date the portal recorded. Without one there is nothing true to say,
@@ -81,6 +91,7 @@ export const BILLING_COPY = {
     // §5.2 statuses.
     status: {
         active: "Active",
+        trial: "Free trial",
         cancelling: (date: string) => `Cancelling on ${date}`,
         cancelled: "Cancelled",
         overdue: "Payment overdue",
@@ -116,6 +127,11 @@ export const BILLING_COPY = {
     inactiveBanner: "This subscription isn't active.",
     inactiveBannerAfter: "Email hello@juneaudigitaldesigns.com and we'll sort it out.",
 
+    // The 14-day free trial (approved by Xander on 2026-12-03, word for word).
+    trialBanner: (date: string, amount: string) => `Your free trial ends on ${date}. We'll charge ${amount} to your card on file that day.`,
+    trialNotStarted: "Your free trial starts when you submit your onboarding form.",
+    trialCancelCard: "Your free trial ends today, and nothing is charged.",
+
     // §5.6 Update card (Q4). The line is Xander's own words.
     updateCardButton: "Update card",
     updateCardLine: "Open Stripe to change your card.",
@@ -124,6 +140,7 @@ export const BILLING_COPY = {
 /** The Status tile's text for a status. */
 export function statusText(s: BillingStatus): string {
     if (s.kind === "cancelling") return BILLING_COPY.status.cancelling(billingDate(s.endsAt));
+    if (s.kind === "trial") return BILLING_COPY.status.trial;
     return BILLING_COPY.status[s.kind];
 }
 
