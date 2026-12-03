@@ -3,7 +3,7 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { tabHref, type PortalSiteProps } from "@/app/portal/types";
-import { CaretRight, Star, Copy, Check, DownloadSimple, Printer } from "@phosphor-icons/react";
+import { CaretRight, Star } from "@phosphor-icons/react";
 import { splitConsentText, type SmsConsentCopy } from "@/app/lib/sms-consent-text";
 import type { OwnerTextCampaign } from "@/app/lib/owner-text-campaign";
 import type { AccountAgreement } from "@/app/lib/portal-agreements";
@@ -24,12 +24,6 @@ interface SettingsSectionProps {
     /** The consent wording a v2 opt-in here shows and records (`smsConsentCopy()`). */
     smsConsentCopy: SmsConsentCopy;
     agreements: AccountAgreement[];
-    /**
-     * The site's review funnel: the public `/review` URL and a QR of it, both resolved on the
-     * server (`reviewFunnelUrl` + `qrcode`). The SVG is generated at request time, never fetched —
-     * nothing about this card touches the network when it renders.
-     */
-    reviewFunnel: { url: string; svg: string };
 }
 
 // ── Profile ──────────────────────────────────────────────────────────────────
@@ -845,122 +839,6 @@ function ReviewMessageLink({ site }: { site: PortalSiteProps }) {
     );
 }
 
-// ── Review funnel QR ────────────────────────────────────────────────────────
-
-/**
- * The review funnel's QR code and shareable link.
- *
- * The QR encodes the site's public `/review` page — the funnel that sends happy customers to
- * Google and brings unhappy ones here privately. It is meant to go on an invoice, a receipt, a
- * counter card or a truck, so the card gives the owner the three things that takes: the code to
- * put on the thing, the plain link to paste, and a way to get the code out as a file or on paper.
- *
- * The SVG is generated on the server and handed down, so Copy/Download/Print are pure client work
- * on a string already in hand — no network call when the card renders or when a button is pressed.
- */
-function QrSection({ funnel }: { funnel: { url: string; svg: string } }) {
-    const [copied, setCopied] = useState(false);
-
-    async function copy() {
-        try {
-            await navigator.clipboard.writeText(funnel.url);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-        } catch {
-            /* Clipboard blocked (no permission / insecure context); the link is visible to copy by hand. */
-        }
-    }
-
-    function download() {
-        const blob = new Blob([funnel.svg], { type: "image/svg+xml" });
-        const href = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = href;
-        a.download = "review-qr-code.svg";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(href);
-    }
-
-    function print() {
-        const w = window.open("", "_blank", "noopener,noreferrer,width=480,height=640");
-        if (!w) return; // Popup blocked — Download is the fallback.
-        // The URL comes from the site's own domain, but it still gets escaped before it goes into
-        // the popup's HTML — a domain with an HTML metacharacter in it shouldn't be able to break
-        // out of the <p>. (The SVG is generated server-side by the QR library, not user text.)
-        const safeUrl = funnel.url.replace(/[&<>"']/g, (c) =>
-            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string,
-        );
-        w.document.write(
-            `<!doctype html><html><head><title>Review QR code</title>` +
-                `<style>body{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:system-ui,sans-serif;gap:16px}svg{width:260px;height:260px}p{font-size:14px;color:#333;word-break:break-all;text-align:center;max-width:300px}</style>` +
-                `</head><body>${funnel.svg}<p>${safeUrl}</p>` +
-                `<script>window.onload=function(){window.focus();window.print();}<\/script>` +
-                `</body></html>`,
-        );
-        w.document.close();
-    }
-
-    const controlStyle = {
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        padding: "8px 14px",
-        borderRadius: 6,
-        border: "1px solid var(--rule-strong)",
-        background: "transparent",
-        color: "var(--fg)",
-        fontSize: 14,
-        cursor: "pointer",
-    } as const;
-
-    return (
-        <SectionCard title="Review QR code">
-            <p style={{ fontSize: 14, color: "var(--fg-2)", margin: "0 0 18px", lineHeight: "var(--leading-relaxed, 1.6)" }}>
-                Point customers at your review page. Happy ones are sent to leave a Google review;
-                anyone unhappy reaches you privately under Reviews. Put this code on receipts,
-                invoices or a counter card.
-            </p>
-
-            <div
-                aria-hidden="true"
-                style={{
-                    display: "inline-block",
-                    lineHeight: 0,
-                    padding: 12,
-                    background: "#fff",
-                    border: "1px solid var(--rule)",
-                    borderRadius: 8,
-                    marginBottom: 16,
-                }}
-                dangerouslySetInnerHTML={{ __html: funnel.svg }}
-            />
-
-            <FieldRow label="Shareable link">
-                <div style={{ display: "flex", gap: 8, alignItems: "stretch", flexWrap: "wrap" }}>
-                    <input value={funnel.url} readOnly style={{ ...inputStyle, flex: "1 1 220px", minWidth: 0 }} />
-                    <button type="button" onClick={copy} style={controlStyle} aria-label="Copy link">
-                        {copied ? <Check size={16} weight="bold" /> : <Copy size={16} />}
-                        {copied ? "Copied" : "Copy"}
-                    </button>
-                </div>
-            </FieldRow>
-
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button type="button" onClick={download} style={controlStyle}>
-                    <DownloadSimple size={16} />
-                    Download
-                </button>
-                <button type="button" onClick={print} style={controlStyle}>
-                    <Printer size={16} />
-                    Print
-                </button>
-            </div>
-        </SectionCard>
-    );
-}
-
 export default function SettingsSection({
     site,
     accountEmail,
@@ -969,27 +847,10 @@ export default function SettingsSection({
     smsCampaign,
     smsConsentCopy,
     agreements,
-    reviewFunnel,
 }: SettingsSectionProps) {
-    // Settings › Account, regridded for the review-funnel QR (2026-11-30). A narrower column so
-    // the cards aren't full-bleed. The top row pairs the two things a client reads off at a glance
-    // — who we contact, and the code to share — side by side on desktop; everything they change or
-    // only download stacks full-width beneath, in the approved order.
-    //
-    // On a phone the QR comes FIRST: it's the one thing an owner opens this page on their phone to
-    // grab. It is DOM-first for that reason, and `md:order-*` swaps it back to the right on desktop
-    // so Contact info still reads left-to-right there.
     return (
-        <div className="max-w-4xl">
-            <div className="grid md:grid-cols-2 md:gap-x-6">
-                {/* QR is DOM-first so it leads on a phone; order-2 puts it on the right on desktop. */}
-                <div className="md:order-2">
-                    <QrSection funnel={reviewFunnel} />
-                </div>
-                <div className="md:order-1">
-                    <ProfileSection accountEmail={accountEmail} profile={accountProfile} />
-                </div>
-            </div>
+        <div>
+            <ProfileSection accountEmail={accountEmail} profile={accountProfile} />
             <SmsAlertsSection consent={smsConsent} campaign={smsCampaign} consentCopy={smsConsentCopy} />
 
             <ReviewMessageLink site={site} />
