@@ -66,10 +66,10 @@ test("only a card added after Enter card was chosen is charged", () => {
 });
 
 test("the charge is refused unless the order, the screen and Stripe agree on the amount", () => {
-    const base = { status: "awaiting-payment", method: "dashboard-moto", expectedCents: 79400, requestedCents: 79400, previewCents: 79400 };
+    const base = { status: "awaiting-payment", method: "dashboard-moto", expectedCents: 59400, requestedCents: 59400, previewCents: 59400 };
     assert.deepEqual(chargeGate(base), { ok: true });
     assert.equal(chargeGate({ ...base, requestedCents: 49700 }).code, "amount-mismatch");
-    assert.equal(chargeGate({ ...base, requestedCents: "79400" }).code, "amount-mismatch");
+    assert.equal(chargeGate({ ...base, requestedCents: "59400" }).code, "amount-mismatch");
     assert.equal(chargeGate({ ...base, previewCents: 99400 }).code, "price-mismatch");
     assert.equal(chargeGate({ ...base, previewCents: null }).code, "price-mismatch");
     assert.equal(chargeGate({ ...base, method: "link" }).code, "not-card");
@@ -87,10 +87,10 @@ test("invoice.paid fulfils a card-path order, and leaves a link payment to check
     const current = {
         billing_reason: "subscription_create",
         customer: "cus_1",
-        amount_paid: 79400,
+        amount_paid: 59400,
         parent: { subscription_details: { metadata: meta, subscription: "sub_1" } },
     };
-    assert.deepEqual(motoInvoiceOrder(current), { orderId: "ord_1", subscriptionId: "sub_1", customerId: "cus_1", amountPaid: 79400 });
+    assert.deepEqual(motoInvoiceOrder(current), { orderId: "ord_1", subscriptionId: "sub_1", customerId: "cus_1", amountPaid: 59400 });
     // The pre-2025 invoice shape.
     assert.equal(
         motoInvoiceOrder({ billing_reason: "subscription_create", subscription: "sub_1", subscription_details: { metadata: meta } })?.subscriptionId,
@@ -150,7 +150,7 @@ let onCreate = async () => ({ status: 200, body: {} });
 /** How it answers saving a typed card (SetupIntent create). */
 let onSetup = async () => ({ status: 200, body: { object: "setup_intent", id: "seti_1", status: "succeeded", payment_method: "pm_typed1234" } });
 let cards = [];
-let previewCents = 79400;
+let previewCents = 59400; // Repriced 2026-12-03: Growth is now $297/mo + $297 onboarding = $594.00 (was $497 + $297 = $794.00)
 
 const STARTED = Date.parse("2026-11-04T15:00:00Z");
 const card = (id, iso) => ({
@@ -232,7 +232,7 @@ beforeEach(() => {
     kv.clear();
     stripeCalls = [];
     cards = [card("pm_added", "2026-11-04T15:02:00Z")];
-    previewCents = 79400;
+    previewCents = 59400; // Repriced 2026-12-03: Growth is now $297/mo + $297 onboarding = $594.00
     onCreate = async () => declined("generic_decline");
     onSetup = async () => ({ status: 200, body: { object: "setup_intent", id: "seti_1", status: "succeeded", payment_method: "pm_typed1234" } });
     kv.set("jdd:order-charge:ord_moto", JSON.stringify({ startedAt: STARTED, attempt: 0 }));
@@ -261,9 +261,9 @@ test("a double click charges once", async () => {
         await held; // the first charge is still waiting on Stripe when the second click lands
         return declined("generic_decline");
     };
-    const first = chargeMotoOrder(order(), 79400);
+    const first = chargeMotoOrder(order(), 59400);
     while (creates().length === 0) await new Promise((r) => setTimeout(r, 5));
-    await assert.rejects(chargeMotoOrder(order(), 79400), (e) => e instanceof MotoError && e.code === "charge-in-progress");
+    await assert.rejects(chargeMotoOrder(order(), 59400), (e) => e instanceof MotoError && e.code === "charge-in-progress");
     release();
     assert.equal((await first).outcome, "declined");
     assert.equal(creates().length, 1, "the second click must not reach Stripe");
@@ -272,18 +272,18 @@ test("a double click charges once", async () => {
 test("an amount other than the order's is never sent to Stripe", async () => {
     await assert.rejects(chargeMotoOrder(order(), 49700), (e) => e.code === "amount-mismatch");
     previewCents = 99400; // a Stripe price that drifted from Schedule A
-    await assert.rejects(chargeMotoOrder(order(), 79400), (e) => e.code === "price-mismatch");
+    await assert.rejects(chargeMotoOrder(order(), 59400), (e) => e.code === "price-mismatch");
     assert.equal(creates().length, 0);
 });
 
 test("a card already on the customer is not charged", async () => {
     cards = [card("pm_on_file", "2026-10-01T00:00:00Z")];
-    await assert.rejects(chargeMotoOrder(order(), 79400), (e) => e.code === "no-card");
+    await assert.rejects(chargeMotoOrder(order(), 59400), (e) => e.code === "no-card");
     assert.equal(creates().length, 0);
 });
 
 test("the charge is the order's period price plus onboarding, on the added card, refusing an incomplete first invoice", async () => {
-    await chargeMotoOrder(order(), 79400);
+    await chargeMotoOrder(order(), 59400);
     const body = new URLSearchParams(creates()[0].body);
     assert.equal(body.get("customer"), "cus_moto");
     assert.equal(body.get("items[0][price]"), "price_growth_m");
@@ -303,17 +303,17 @@ test("an order saved for yearly billing is refused before anything is charged", 
 
 test("bank verification charges nothing, and the retry gets a new idempotency key", async () => {
     onCreate = async () => declined("authentication_required");
-    const r1 = await chargeMotoOrder(order(), 79400);
+    const r1 = await chargeMotoOrder(order(), 59400);
     assert.equal(r1.outcome, "requires_action");
     assert.match(r1.message, /Use a payment link instead\. Nothing was charged\./);
-    const r2 = await chargeMotoOrder(order(), 79400);
+    const r2 = await chargeMotoOrder(order(), 59400);
     assert.equal(r2.outcome, "requires_action");
     const [k1, k2] = creates().map((c) => c.idempotencyKey);
     assert.ok(k1 && k2 && k1 !== k2, "reusing a declined attempt's key would replay the decline");
 });
 
 test("a paid order is not charged again", async () => {
-    const r = await chargeMotoOrder(order({ status: "paid" }), 79400);
+    const r = await chargeMotoOrder(order({ status: "paid" }), 59400);
     assert.equal(r.outcome, "paid");
     assert.equal(stripeCalls.filter((c) => c.method === "POST").length, 0, "a paid order sends nothing that could charge");
 });
@@ -337,17 +337,17 @@ test("the next payment is a month on, the same day, as Stripe anchors it", () =>
 test("the receipt shows what Stripe charged, not what we expected", () => {
     const receipt = chargeReceipt({
         id: "sub_1",
-        latest_invoice: { object: "invoice", number: "A1B2C3-0001", amount_paid: 79400, created: 1793800000, status_transitions: { paid_at: 1793800005 } },
+        latest_invoice: { object: "invoice", number: "A1B2C3-0001", amount_paid: 59400, created: 1793800000, status_transitions: { paid_at: 1793800005 } },
         default_payment_method: { object: "payment_method", card: { brand: "visa", last4: "4242" } },
-        items: { data: [{ current_period_end: 1796478405, price: { unit_amount: 49700 } }] },
+        items: { data: [{ current_period_end: 1796478405, price: { unit_amount: 29700 } }] },
     });
     assert.deepEqual(receipt, {
-        amountPaidCents: 79400,
+        amountPaidCents: 59400,
         paidAt: 1793800005000,
         invoiceNumber: "A1B2C3-0001",
         card: { brand: "visa", last4: "4242" },
         nextPaymentAt: 1796478405000,
-        nextAmountCents: 49700,
+        nextAmountCents: 29700,
     });
     // Unexpanded ids give an honest blank, not a guess.
     assert.deepEqual(chargeReceipt({ latest_invoice: "in_1", default_payment_method: "pm_1", items: { data: [] } }), {
@@ -391,7 +391,7 @@ test("only a Stripe card id is accepted from the card field", () => {
 });
 
 test("the card field's card is attached as a phone order, then charged, in one request", async () => {
-    await chargeMotoOrder(order(), 79400, "pm_typed1234");
+    await chargeMotoOrder(order(), 59400, "pm_typed1234");
     const setup = stripeCalls.find((c) => c.path === "/v1/setup_intents");
     assert.ok(setup, "the card is saved to the customer first");
     const sb = new URLSearchParams(setup.body);
@@ -405,11 +405,11 @@ test("the card field's card is attached as a phone order, then charged, in one r
 
 test("until Stripe enables phone orders, a typed card is refused and nothing is charged", async () => {
     onSetup = async () => ({ status: 400, body: { error: MOTO_NOT_ENABLED } });
-    await assert.rejects(chargeMotoOrder(order(), 79400, "pm_typed1234"), (e) => e.code === "moto-unavailable");
+    await assert.rejects(chargeMotoOrder(order(), 59400, "pm_typed1234"), (e) => e.code === "moto-unavailable");
     assert.equal(creates().length, 0);
 });
 
 test("anything but a Stripe card id is refused before Stripe is called", async () => {
-    await assert.rejects(chargeMotoOrder(order(), 79400, "4242424242424242"), (e) => e.code === "bad-card");
+    await assert.rejects(chargeMotoOrder(order(), 59400, "4242424242424242"), (e) => e.code === "bad-card");
     assert.equal(stripeCalls.length, 0);
 });

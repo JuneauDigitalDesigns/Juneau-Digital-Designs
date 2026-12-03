@@ -193,10 +193,10 @@ test("the downgrade emails say exactly what Xander approved", async () => {
   assert.equal(done.subject, "Your plan change to Pro");
   assert.ok(
     done.html.includes(
-      "Your plan changes from Growth to Pro on December 1, 2026, at the end of the month you've already paid for. Until then nothing changes. From December 1, 2026 you're billed $297 a month. Your number, receptionist and call history all stay. Questions? Reply to this email.",
+      "Your plan changes from Growth to Pro on December 1, 2026, at the end of the month you've already paid for. Until then nothing changes. From December 1, 2026 you're billed $197 a month. Your number, receptionist and call history all stay. Questions? Reply to this email.",
     ),
   );
-  assert.equal(email.pricePerPeriod("starter", "month"), "$297 a month");
+  assert.equal(email.pricePerPeriod("starter", "month"), "$197 a month");
 
   // B4: Pro → Starter (the website plan, operator-initiated only, D7).
   const toWebsite = email.downgradeConfirmedEmail({ ...base, fromPlan: "starter", toPlan: "website" });

@@ -54,10 +54,10 @@ function text(sections) {
 
 const doc = (plan, opts = {}, campaign = "v1") => text(getTermsForPlan(plan, { ...opts, campaign }).sections);
 
-test("the versions are v7.0 (SMS v1) and v7.1 (SMS v2), and each document carries its own", () => {
-  assert.deepEqual(TERMS_VERSIONS, { v1: "v7.0", v2: "v7.1" });
-  assert.equal(getTermsForPlan("growth", { campaign: "v1" }).version, "v7.0");
-  assert.equal(getTermsForPlan("growth", { campaign: "v2" }).version, "v7.1");
+test("the versions are v8.0 (SMS v1) and v8.1 (SMS v2), and each document carries its own", () => {
+  assert.deepEqual(TERMS_VERSIONS, { v1: "v8.0", v2: "v8.1" });
+  assert.equal(getTermsForPlan("growth", { campaign: "v1" }).version, "v8.0");
+  assert.equal(getTermsForPlan("growth", { campaign: "v2" }).version, "v8.1");
   // Different words, different hash: an acceptance proves which version the client saw.
   assert.notEqual(
     hashTermsForPlan("growth", { campaign: "v1" }),

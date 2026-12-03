@@ -106,7 +106,7 @@ export default async function AgreementPage({
     }
 
     // Switching the receptionist on. On the website plan it is a paid upgrade to Pro
-    // Receptionist ($97 → $297, prorated now, no new onboarding fee: D6), so an old
+    // Receptionist ($97 → $197, prorated now, no new onboarding fee: D6), so an old
     // `?receptionist=` link is forwarded into the upgrade. Only a legacy website-only Starter
     // (`starter` + `declined`, D14) still switches it on here, free: it already pays Starter.
     if (receptionistSlug) {

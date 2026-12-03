@@ -52,9 +52,9 @@ test("the v2 keyword replies name customer messages", () => {
     );
 });
 
-test("Terms under v2 are v7.1 (v6.2 before the refund), and §4.6 names customer-reply alerts", () => {
-    assert.equal(TERMS_VERSIONS.v2, "v7.1");
-    assert.equal(TERMS_VERSIONS.v1, "v7.0");
+test("Terms under v2 are v8.1 (v7.1 before this reprice), and §4.6 names customer-reply alerts", () => {
+    assert.equal(TERMS_VERSIONS.v2, "v8.1");
+    assert.equal(TERMS_VERSIONS.v1, "v8.0");
     const text = JSON.stringify(buildSections("v2"));
     assert.ok(
         text.includes("If you opt in, we text you call summaries, new-lead alerts, customer-reply alerts and occasional service alerts about your own account."),

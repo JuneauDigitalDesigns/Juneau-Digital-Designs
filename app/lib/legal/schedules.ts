@@ -70,9 +70,13 @@ const RECEPTIONIST_INCLUDED = [
 
 /**
  * The plans, cheapest first (D1–D3, 2026-11-24). `website` is the $97 website-only plan, shown
- * as "Starter"; `starter` is today's plan with the receptionist, now $297 and shown as
- * "Pro". Its old $197 price stays billed for grandfathered clients (D3) and
- * is not printed here: this is what the plan costs when it is bought now.
+ * as "Starter"; `starter` is "Pro", `growth` is "Growth", `enterprise` is "Enterprise".
+ *
+ * Repriced 2026-12-03 (Xander): Pro $297 → $197/mo, Growth $497 → $297/mo, Enterprise $1,097 →
+ * $897/mo. Onboarding fees are unchanged. A live check against Stripe at the time of this change
+ * found zero live subscriptions on any plan, so there is nobody to grandfather: this is a clean
+ * swap, not a repeat of D3's legacy-price mechanism (`plans.ts`'s `LEGACY_PRICE_ENV` stays
+ * starter-only and unused). `website` and `WEB_ONLY_SCHEDULE` are untouched by this change.
  *
  * The `website` entry and the two prices are the plan-slug PR's (S4). The Terms v7 PR rewrites
  * the plan-summary wording of this whole file, the refund row included, on top of it.
@@ -121,7 +125,7 @@ export const SCHEDULES: Record<PlanSlug, PlanSchedule> = {
   starter: {
     slug: "starter",
     name: "Pro",
-    monthlyPrice: 297,
+    monthlyPrice: 197,
     onboardingFee: 297,
     siteLabel: "one (1) website",
     maxSites: 1,
@@ -148,7 +152,7 @@ export const SCHEDULES: Record<PlanSlug, PlanSchedule> = {
       `Up to ${mins(STARTER_MINUTES)} call-minutes per month`,
     ],
     feeTable: [
-      ["Monthly subscription", "$297 per month"],
+      ["Monthly subscription", "$197 per month"],
       onboardingRow(297),
       ["Call-minutes included", `${mins(STARTER_MINUTES)} per month`],
       overageRow(),
@@ -166,7 +170,7 @@ export const SCHEDULES: Record<PlanSlug, PlanSchedule> = {
   growth: {
     slug: "growth",
     name: "Growth",
-    monthlyPrice: 497,
+    monthlyPrice: 297,
     onboardingFee: 297,
     siteLabel: "one (1) website",
     maxSites: 1,
@@ -188,7 +192,7 @@ export const SCHEDULES: Record<PlanSlug, PlanSchedule> = {
       `Up to ${mins(GROWTH_MINUTES)} call-minutes per month`,
     ],
     feeTable: [
-      ["Monthly subscription", "$497 per month"],
+      ["Monthly subscription", "$297 per month"],
       onboardingRow(297),
       ["Call-minutes included", `${mins(GROWTH_MINUTES)} per month`],
       overageRow(),
@@ -206,7 +210,7 @@ export const SCHEDULES: Record<PlanSlug, PlanSchedule> = {
   enterprise: {
     slug: "enterprise",
     name: "Enterprise",
-    monthlyPrice: 1097,
+    monthlyPrice: 897,
     onboardingFee: 697,
     siteLabel: "two (2) to three (3) websites",
     maxSites: 3,
@@ -228,7 +232,7 @@ export const SCHEDULES: Record<PlanSlug, PlanSchedule> = {
       "Consolidated client portal view covering all sites under this Agreement",
     ],
     feeTable: [
-      ["Monthly subscription", "$1,097 per month"],
+      ["Monthly subscription", "$897 per month"],
       onboardingRow(697),
       ["Websites covered", "2 to 3"],
       ["Call-minutes included", `${mins(ENTERPRISE_MINUTES)} per month, pooled across all sites`],

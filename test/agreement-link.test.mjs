@@ -115,7 +115,7 @@ test("the script states the renewal charge, the overage, the disputes clause, an
     const { lines } = buildCallScript("growth", "monthly");
     const all = lines.join(" ");
     assert.equal(lines.length, 7);
-    assert.match(all, /you are charged \$497 on this date each month until you cancel/);
+    assert.match(all, /you are charged \$297 on this date each month until you cancel/);
     assert.match(all, /Extra minutes are \$0\.20 each/);
     assert.match(all, /handled individually through arbitration, not in court/);
     assert.match(all, /the terms limit our liability/);

@@ -38,12 +38,19 @@ import type { Block, SectionDef, SubsectionDef } from "./types";
  * version string and hash, so an acceptance proves the words that client saw. The env is read on
  * the server; every importer of this module is server-side.
  *
+ * v7.0 / v7.1 → v8.0 / v8.1 on 2026-12-03 (Xander): Pro, Growth and Enterprise's monthly fee
+ * changed ($297 → $197, $497 → $297, $1,097 → $897 respectively); every plan summary reflects it.
+ * Bumped rather than edited, same reasoning as every version above: whether a preview deploy had
+ * recorded a v7 acceptance under the old prices could not be checked, and a version names one
+ * set of numbers. No other clause changed; the onboarding fees, the website plan, and everything
+ * outside `schedules.ts`'s monthly prices are the same text as v7.
+ *
  * No dashes as punctuation, no square brackets, "inquiry" not "enquiry" (house style).
  */
 
 export type TermsCampaign = OwnerTextCampaign;
 
-export const TERMS_VERSIONS: Record<TermsCampaign, string> = { v1: "v7.0", v2: "v7.1" };
+export const TERMS_VERSIONS: Record<TermsCampaign, string> = { v1: "v8.0", v2: "v8.1" };
 
 /** The version for a campaign. Defaults to the live switch. */
 export function termsVersion(campaign: TermsCampaign = ownerTextCampaign()): string {
