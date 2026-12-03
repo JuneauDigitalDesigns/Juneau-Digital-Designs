@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { claimCallback } from "./lead-gate";
+import { claimCallback, claimTextBack } from "./lead-gate";
 import { sendOpsNotice } from "./ops-notice";
 import { siteverify, type Verification } from "./turnstile-verify";
 
@@ -138,6 +138,12 @@ export interface Admission {
     email: string | null;
     /** The callback was claimed for this phone: `/call-consent` may save consent, and the site dial. */
     callback: boolean;
+    /**
+     * A text-back was claimed for this phone: `/api/ingest/lead` may send the first text from the
+     * client's own number. Only ever true for a check that PASSED on the host the form was posted
+     * to. Optional so an admission issued before text-backs existed reads as false.
+     */
+    textBack?: boolean;
     verification: "passed" | "unavailable";
 }
 
@@ -159,7 +165,13 @@ export async function within(key: string, cap: number, ttl: number): Promise<boo
 }
 
 export type AdmitResult =
-    | { ok: true; admissionId: string; callback: "allowed" | "held"; verification: Admission["verification"] }
+    | {
+          ok: true;
+          admissionId: string;
+          callback: "allowed" | "held";
+          textBack: "allowed" | "held";
+          verification: Admission["verification"];
+      }
     | { ok: false; error: "not-verified" | "too-many" };
 
 export interface AdmitInput {
@@ -170,6 +182,12 @@ export interface AdmitInput {
     phone: string | null;
     email: string | null;
     wantsCallback: boolean;
+    /**
+     * The visitor chose "Text me back" and ticked its box (the client site checked the hash). A
+     * text-back is claimed only for a check that passed on a known host: a self-declared
+     * "widget-error" or "off", Cloudflare being down, or a missing host never sends a text.
+     */
+    wantsTextBack?: boolean;
     /** The host the visitor's browser posted to, as the client site saw it. */
     host: string | null;
     /** The client site's `VERCEL_ENV`: only "production" moves the site over. */
@@ -226,8 +244,17 @@ export async function admit(input: AdmitInput): Promise<AdmitResult> {
 
     await noticeIfBusy(acctScope, slug, now, L).catch(() => {});
 
+    // A submission asks for one or the other, never both: the form has one tab open.
     let callback = false;
-    if (input.wantsCallback && input.phone && v.kind === "passed") {
+    let textBack = false;
+    if (input.wantsTextBack) {
+        // The hostname rule is not optional here. `siteverify` skips it when no host is given, and
+        // a text from a client's own business number is worth more to an abuser than a lead.
+        const hostMatched = v.kind === "passed" && Boolean(host) && v.hostname === host;
+        if (input.phone && hostMatched) {
+            textBack = (await claimTextBack(acctScope, slug, input.phone)).ok;
+        }
+    } else if (input.wantsCallback && input.phone && v.kind === "passed") {
         callback = (await claimCallback(acctScope, slug, input.phone)).ok;
     }
 
@@ -238,10 +265,17 @@ export async function admit(input: AdmitInput): Promise<AdmitResult> {
         phone: input.phone,
         email: input.email?.trim().toLowerCase() || null,
         callback,
+        textBack,
         verification: v.kind,
     };
     await getRedis().set(K.admission(admissionId), admission, { ex: ADMISSION_TTL_SECONDS });
-    return { ok: true, admissionId, callback: callback ? "allowed" : "held", verification: v.kind };
+    return {
+        ok: true,
+        admissionId,
+        callback: callback ? "allowed" : "held",
+        textBack: textBack ? "allowed" : "held",
+        verification: v.kind,
+    };
 }
 
 /** One email a day per site and host: the check isn't running there, so leads arrive unchecked. */

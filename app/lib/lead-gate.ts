@@ -48,6 +48,12 @@ export function gateLimits() {
         /** Owner texts per site, per hour and per day (lead alerts and call briefs together). */
         ownerTextHourly: int("GATE_OWNER_TEXT_HOURLY", 6),
         ownerTextDaily: int("GATE_OWNER_TEXT_DAILY", 30),
+        /** Text-backs to one number from one site, per window. Always 1, like the callback. */
+        textBackNumberWindowSeconds: int("GATE_TEXTBACK_NUMBER_WINDOW_SECONDS", DAY),
+        /** Text-backs to one number from ALL our sites in 24 h. */
+        textBackNumberAllSites: int("GATE_TEXTBACK_NUMBER_ALL_SITES", 2),
+        /** Text-backs per site per day. The same room as callbacks (Xander, 2026-12-03). */
+        textBackSiteDaily: int("GATE_TEXTBACK_SITE_DAILY", 100),
     };
 }
 
@@ -66,6 +72,13 @@ const K = {
     callbackAllDay: (day: string) => `portal:gate:v1:cb:day-all:${day}`,
     /** Every site that has ever asked for a callback: the global cap scales with its size. */
     callbackSites: () => `portal:gate:v1:cb:sites`,
+    textBackNumberSite: (acct: string, slug: string, phone: string) =>
+        `portal:gate:v1:tb:num:${site(acct, slug)}:${phone}`,
+    textBackNumberAll: (phone: string) => `portal:gate:v1:tb:num-all:${phone}`,
+    textBackSiteDay: (acct: string, slug: string, day: string) =>
+        `portal:gate:v1:tb:day:${site(acct, slug)}:${day}`,
+    textBackAllDay: (day: string) => `portal:gate:v1:tb:day-all:${day}`,
+    textBackSites: () => `portal:gate:v1:tb:sites`,
     ownerTextHour: (acct: string, slug: string, hour: string) =>
         `portal:gate:v1:text:hour:${site(acct, slug)}:${hour}`,
     ownerTextDay: (acct: string, slug: string, day: string) =>
@@ -131,6 +144,12 @@ export async function claimCallback(acctScope: string, slug: string, phone: stri
             ex: Math.max(1, L.callbackNumberWindowSeconds),
         });
         if (claimed !== "OK") return { ok: false, reason: "number-recent" };
+        // One AI contact per number per site in the window: a text-back to this number blocks a
+        // call, as a call blocks a text-back (Xander, 2026-12-03).
+        if ((await redis.get(K.textBackNumberSite(acctScope, slug, phone))) != null) {
+            await redis.del(numberKey);
+            return { ok: false, reason: "number-recent" };
+        }
 
         const allKey = K.callbackNumberAll(phone);
         if (!(await takeOne(allKey, L.callbackNumberAllSites, DAY))) {
@@ -164,6 +183,74 @@ export async function claimCallback(acctScope: string, slug: string, phone: stri
         return { ok: true };
     } catch (e) {
         console.error(`[lead-gate] callback claim failed for ${slug}; not calling`, e);
+        return { ok: false, reason: "store" };
+    }
+}
+
+export type TextBackDecision =
+    | { ok: true }
+    | {
+          ok: false;
+          reason: "number-recent" | "number-all-sites" | "site-daily" | "all-sites-daily" | "store";
+      };
+
+/**
+ * Claim the right to send ONE text-back to `phone` from this site: the first text a visitor asked
+ * for on the form's "Text me back" tab, from the client's own number.
+ *
+ * The same shape as `claimCallback`, with its own counters: one per number per site in 24 h (kept
+ * even if Twilio then refuses, so a resubmitted form never texts twice), two per number across all
+ * sites, 100 per site per day, and a backstop for all sites together. A call to this number in the
+ * window holds the text, and the text holds a call. A store that can't be reached means no text.
+ *
+ * Like every limit here it holds back the TEXT, never the lead: the lead is recorded either way.
+ */
+export async function claimTextBack(acctScope: string, slug: string, phone: string): Promise<TextBackDecision> {
+    const L = gateLimits();
+    const day = dayBucket(new Date());
+    const numberKey = K.textBackNumberSite(acctScope, slug, phone);
+    const redis = getRedis();
+
+    try {
+        const claimed = await redis.set(numberKey, new Date().toISOString(), {
+            nx: true,
+            ex: Math.max(1, L.textBackNumberWindowSeconds),
+        });
+        if (claimed !== "OK") return { ok: false, reason: "number-recent" };
+        if ((await redis.get(K.callbackNumberSite(acctScope, slug, phone))) != null) {
+            await redis.del(numberKey);
+            return { ok: false, reason: "number-recent" };
+        }
+
+        const allKey = K.textBackNumberAll(phone);
+        if (!(await takeOne(allKey, L.textBackNumberAllSites, DAY))) {
+            await redis.del(numberKey);
+            return { ok: false, reason: "number-all-sites" };
+        }
+
+        const siteDayKey = K.textBackSiteDay(acctScope, slug, day);
+        if (!(await takeOne(siteDayKey, L.textBackSiteDaily, 2 * DAY))) {
+            await Promise.all([redis.del(numberKey), giveBack(allKey)]);
+            await noticeOnce("tb-site-daily", site(acctScope, slug), `[JDD] Text-backs held for ${slug}`, [
+                `${slug} reached ${L.textBackSiteDaily} text-backs today. Further form leads that ask for a text are going to the inbox without one until midnight UTC.`,
+                `If this site is genuinely that busy, raise GATE_TEXTBACK_SITE_DAILY on the agency project.`,
+            ]);
+            return { ok: false, reason: "site-daily" };
+        }
+
+        await redis.sadd(K.textBackSites(), site(acctScope, slug));
+        const sites = Math.max(1, Number(await redis.scard(K.textBackSites())) || 1);
+        const allDayKey = K.textBackAllDay(day);
+        if (!(await takeOne(allDayKey, L.textBackSiteDaily * sites, 2 * DAY))) {
+            await Promise.all([redis.del(numberKey), giveBack(allKey), giveBack(siteDayKey)]);
+            await noticeOnce("tb-all-daily", "all", "[JDD] Text-backs held on every site", [
+                `All sites together reached ${L.textBackSiteDaily * sites} text-backs today. Form leads are going to inboxes without a text until midnight UTC.`,
+            ]);
+            return { ok: false, reason: "all-sites-daily" };
+        }
+        return { ok: true };
+    } catch (e) {
+        console.error(`[lead-gate] text-back claim failed for ${slug}; not texting`, e);
         return { ok: false, reason: "store" };
     }
 }

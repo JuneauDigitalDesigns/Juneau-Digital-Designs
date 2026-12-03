@@ -152,6 +152,18 @@ export async function sendSms({
     }
     serviceSid = laneOpts.messagingServiceSid;
     from = laneOpts.from;
+    // The client's own service and number, never JDD's. The master service carries JDD's
+    // ACCOUNT_NOTIFICATION campaign and the notification number is its sender: a customer text on
+    // either would ride a campaign that doesn't describe it (CLAUDE.md, "A2P SMS — two lanes").
+    // Both values come from the portal record, so they are checked here, not trusted.
+    const masterService = process.env.TWILIO_MESSAGING_SERVICE_SID?.trim();
+    const notificationNumber = process.env.TWILIO_NOTIFICATION_NUMBER?.trim();
+    if (!/^MG[0-9A-Za-z]{32}$/.test(serviceSid) || (masterService && serviceSid === masterService)) {
+      throw new Error("Customer-lane SMS refused: not the client's own Messaging Service");
+    }
+    if (!from || (notificationNumber && from === notificationNumber)) {
+      throw new Error("Customer-lane SMS refused: not the client's own number");
+    }
   } else {
     // The last stop for every owner text. The approved campaign (v1) is registered without
     // links, so a body with one is refused here whatever built it; a throw is "not sent" to

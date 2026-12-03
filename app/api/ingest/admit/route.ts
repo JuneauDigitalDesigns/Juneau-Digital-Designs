@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  *
  * Same token and tenant rule as the other ingest routes: the site comes from the token.
  *
- *   200 { ok, admissionId, callback: "allowed" | "held", verification }
+ *   200 { ok, admissionId, callback: "allowed" | "held", textBack: "allowed" | "held", verification }
  *   403 { error: "not-verified" }   the form shows approved message A
  *   429 { error: "too-many" }       the form shows approved message B
  *   503                            our store is down; the site places no call
@@ -70,6 +70,7 @@ export async function POST(request: Request) {
             phone: phoneRaw ? normalizeE164(phoneRaw) : null,
             email: str(body.email, 320),
             wantsCallback: body.wantsCallback === true,
+            wantsTextBack: body.wantsTextBack === true,
             host: str(body.host, 253),
             deployment: str(body.deployment, 20),
             humanCheck:
