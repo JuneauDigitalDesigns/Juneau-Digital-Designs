@@ -59,6 +59,13 @@ export const V2_SAMPLES = {
         "Details: https://www.juneaudigitaldesigns.com/portal",
         "Juneau Digital Designs: Reply STOP to opt out, HELP for help",
     ].join("\n"),
+    /** Sample 6 (TWILIO-NEW-CAMPAIGN-SUBMISSION.md §2): the AI receptionist booked a job on the call. */
+    jobBooked: [
+        "New job booked in your portal",
+        "For: Jane Smith",
+        "View it: https://www.juneaudigitaldesigns.com/portal/l/Ab3xZ9kP",
+        "Juneau Digital Designs: Reply STOP to opt out, HELP for help",
+    ].join("\n"),
 };
 
 export interface ProgramOneCopy {
@@ -106,7 +113,7 @@ export const PROGRAM_ONE_COPY: Record<OwnerTextCampaign, ProgramOneCopy> = {
         kindsIntro: "It sends four kinds of message:",
         kinds: [KIND.calls, KIND.leads, KIND.service, KIND.replies],
         samples: [
-            { leadIn: "A typical call summary reads:", texts: [V2_SAMPLES.callCallback, V2_SAMPLES.callEmergency] },
+            { leadIn: "A typical call summary reads:", texts: [V2_SAMPLES.callCallback, V2_SAMPLES.callEmergency, V2_SAMPLES.jobBooked] },
             // PENDING Xander's word-for-word approval (v2 only, so not shown in production until the switch).
             { leadIn: "A typical new-lead alert reads:", texts: [V2_SAMPLES.newLead] },
             // PENDING, as above.
