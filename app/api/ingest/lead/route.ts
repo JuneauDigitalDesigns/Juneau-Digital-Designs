@@ -2,7 +2,9 @@ import { after, NextResponse } from "next/server";
 import { notifyOwnerOfLead } from "@/app/lib/lead-alert";
 import { recordLeadOnce, resolveIngestToken } from "@/app/lib/portal-leads";
 import { getPortalRatelimit } from "@/app/lib/portal-kv";
-import { admissionRequired, spendAdmission } from "@/app/lib/lead-admit";
+import { admissionRequired, spendAdmission, type Admission } from "@/app/lib/lead-admit";
+import { setLeadField } from "@/app/lib/portal-leads";
+import { sendTextBack } from "@/app/lib/text-back";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,6 +43,9 @@ const KNOWN = new Set([
     "admissionId",
     "turnstileToken",
     "jdd_hp",
+    // The site's checked proof for a text-back, with the visitor's IP and browser: kept in the
+    // consent log (`text-back.ts`), never in the lead the owner reads.
+    "textBackRequest",
 ]);
 
 const MAX_BODY_BYTES = 8 * 1024;
@@ -129,8 +134,9 @@ export async function POST(request: Request) {
     // The human check. A site on the current route always sends an admission; one still on the
     // route from before sends none and is let through until its record says it has moved.
     let verification: string | null = null;
+    let admission: Admission | null = null;
     if (body.admissionId !== undefined || (await admissionRequired(owner.acctScope, owner.slug))) {
-        const admission = await spendAdmission(body.admissionId, "lead", owner, {});
+        admission = await spendAdmission(body.admissionId, "lead", owner, {});
         if (!admission) {
             console.warn(`[ingest/lead] ${owner.slug}: no admission`);
             return NextResponse.json({ error: "No admission for this lead" }, { status: 403 });
@@ -169,6 +175,31 @@ export async function POST(request: Request) {
     // answered the same either way.
     if (!merged) {
         after(() => notifyOwnerOfLead({ acctScope: owner.acctScope, slug: owner.slug, name, leadId: lead.leadId }));
+    }
+
+    // The "Text me back" tab. The lead is already stored; this decides whether the client's own
+    // number texts the visitor now (`text-back.ts`). Held or sent, the visitor's lead is the same.
+    if (body.textBackRequest !== undefined) {
+        const outcome = await sendTextBack({
+            owner,
+            admission,
+            request: body.textBackRequest,
+            leadId: lead.leadId,
+            name,
+            email,
+        }).catch((e): { sent: false; reason: "failed" } => {
+            console.error(`[ingest/lead] text-back threw for ${owner.slug}`, e);
+            return { sent: false, reason: "failed" };
+        });
+        if (!outcome.sent) console.warn(`[ingest/lead] ${owner.slug}: text-back held (${outcome.reason})`);
+        await setLeadField(
+            owner.acctScope,
+            owner.slug,
+            lead.leadId,
+            "textBack",
+            outcome.sent ? "sent" : `held: ${outcome.reason}`,
+        ).catch(() => {});
+        return NextResponse.json({ ok: true, leadId: lead.leadId, textBack: outcome.sent ? "sent" : "held" });
     }
 
     return NextResponse.json({ ok: true, leadId: lead.leadId });

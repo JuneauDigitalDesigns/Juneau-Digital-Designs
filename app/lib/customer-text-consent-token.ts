@@ -10,7 +10,8 @@ import "server-only";
 
 export interface CustomerTextConsent {
     readonly phone: string;
-    readonly basis: "call" | "web-form";
+    /** `web-form-text`: the "Text me back" box, ticked on the client's own form (text-back.ts). */
+    readonly basis: "call" | "web-form" | "web-form-text";
 }
 
 const issued = new WeakSet<object>();

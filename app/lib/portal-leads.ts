@@ -372,6 +372,23 @@ export async function markLeadRead(
     return next;
 }
 
+/**
+ * Set one `fields` entry on a stored lead: what happened to a text-back, so the inbox can say it.
+ * Never touches the visitor's own words or the read state.
+ */
+export async function setLeadField(
+    acctScope: string,
+    slug: string,
+    leadId: string,
+    key: string,
+    value: string,
+): Promise<void> {
+    const existing = await getLead(acctScope, slug, leadId);
+    if (!existing) return;
+    const next: WebLead = { ...existing, fields: { ...(existing.fields ?? {}), [key]: value.slice(0, 500) } };
+    await getRedis().set(leadKey(acctScope, slug, leadId), next, { ex: LEAD_TTL });
+}
+
 const MAX_MESSAGE_CHARS = 2000;
 
 /**
