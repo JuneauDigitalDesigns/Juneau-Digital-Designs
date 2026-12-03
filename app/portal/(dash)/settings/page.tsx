@@ -1,8 +1,6 @@
-import QRCode from "qrcode";
 import SettingsSection from "@/app/components/portal/SettingsSection";
 import PortalNoAccess from "@/app/components/portal/PortalNoAccess";
 import { currentSite, resolveDashboard } from "@/app/lib/portal-dashboard";
-import { reviewFunnelUrl } from "@/app/portal/types";
 import { listAccountAgreements } from "@/app/lib/portal-agreements";
 import { getConsentStateForAccount } from "@/app/lib/sms-consent";
 import { ownerTextCampaign } from "@/app/lib/owner-text-campaign";
@@ -29,21 +27,10 @@ export default async function SettingsPage({
         return [];
     });
 
-    // The review funnel's public URL and a QR of it, both resolved here on the server. The SVG is
-    // rendered from the string at request time — no network call — and handed to the client card.
-    const funnelUrl = reviewFunnelUrl(site);
-    const qrSvg = await QRCode.toString(funnelUrl, {
-        type: "svg",
-        errorCorrectionLevel: "M",
-        margin: 1,
-        width: 180,
-    });
-
     return (
         <SettingsSection
             key={site.slug}
             site={site}
-            reviewFunnel={{ url: funnelUrl, svg: qrSvg }}
             accountEmail={ctx.account.email}
             agreements={agreements}
             smsConsent={consent ? { phone: consent.phone, status: consent.status } : null}
