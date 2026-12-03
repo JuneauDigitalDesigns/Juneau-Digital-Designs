@@ -21,7 +21,7 @@ Object.assign(process.env, {
     UPSTASH_REDIS_REST_TOKEN: "test-token",
 });
 
-const { callBriefBody, callBriefBodyV2 } = await import("../app/lib/call-brief.ts");
+const { callBriefBody, callBriefBodyV2, bookingBriefBodyV2 } = await import("../app/lib/call-brief.ts");
 const { leadAlertBodyV2, replyAlertBodyV2, OWNER_TEXT_STOP_LINE } = await import("../app/lib/lead-alert.ts");
 const { CALL_SUMMARY_SAMPLE, SERVICE_ALERT_SAMPLE_V1, V2_SAMPLES, PROGRAM_ONE_COPY } = await import("../app/sms-terms/samples.ts");
 const { renderToStaticMarkup } = await import("react-dom/server");
@@ -48,6 +48,7 @@ test("v2: the new-lead, call and customer-reply samples are exactly what the v2 
     assert.equal(unbracket(V2_SAMPLES.callCallback), callBriefBodyV2({ callerName: "Caller Name", priority: "callback" }, linkOf(V2_SAMPLES.callCallback)));
     assert.equal(unbracket(V2_SAMPLES.callEmergency), callBriefBodyV2({ callerName: "Caller Name", priority: "emergency" }, linkOf(V2_SAMPLES.callEmergency)));
     assert.equal(unbracket(V2_SAMPLES.customerReplied), replyAlertBodyV2("Customer Name", true));
+    assert.equal(V2_SAMPLES.jobBooked, bookingBriefBodyV2("Jane Smith", linkOf(V2_SAMPLES.jobBooked)));
     assert.ok(V2_SAMPLES.serviceAlert.endsWith("Juneau Digital Designs: Reply STOP to opt out, HELP for help"));
 });
 
@@ -78,7 +79,7 @@ test("unset (v1, live today): two kinds, v1's samples and frequency, nothing fro
     }
 });
 
-test("v2: four kinds with Customer replies, all five v2 samples, v2's frequency, nothing from v1", () => {
+test("v2: four kinds with Customer replies, all six v2 samples, v2's frequency, nothing from v1", () => {
     const page = text(render("v2"));
     const v2 = PROGRAM_ONE_COPY.v2;
     assert.ok(page.includes("It sends four kinds of message:"));

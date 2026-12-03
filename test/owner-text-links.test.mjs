@@ -265,6 +265,22 @@ test("a lead the owner already turned into a customer opens in Customers, not th
     );
 });
 
+test("a customer: item id opens straight on the customer, no inbox resolution involved (A5)", async () => {
+    const { customer } = await createCustomer(ACCT, SLUG, { name: "Dana Reyes", phone: "4075559090", source: "call" }, "ai-receptionist");
+    assert.equal(links.INBOX_ITEM_ID.test(`customer:${customer.customerId}`), true);
+    assert.equal(
+        await links.resolveOwnerLink({ id: await mint(`customer:${customer.customerId}`), viewer: owner }),
+        `/portal/customers?site=arthurs-plumbing&open=${encodeURIComponent(customer.customerId)}`,
+    );
+});
+
+test("a customer: link never needs the inbox resolver — a never-created customer id still opens that path", async () => {
+    // Same rule as an unresolvable rec…: ownership was already proven, so this routes straight to
+    // the customer record rather than falling back, and lets the record page say "not found".
+    const path = await links.resolveOwnerLink({ id: await mint("customer:never-created"), viewer: owner });
+    assert.equal(path, "/portal/customers?site=arthurs-plumbing&open=never-created");
+});
+
 test("a lead that no longer exists is not-found, exactly like a foreign id", async () => {
     const gone = await links.resolveOwnerLink({ id: await mint("lead:4f2c9a1e-0000-4e8a-9c21-5d6e7f8a9b0c"), viewer: owner });
     assert.equal(gone, links.OWNER_LINK_FALLBACK_PATH);

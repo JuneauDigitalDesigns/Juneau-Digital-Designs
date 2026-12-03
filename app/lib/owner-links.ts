@@ -82,7 +82,7 @@ export interface OwnerLinkRecord {
 /** Inbox item ids we will point a link at. Anything else is refused rather than stored. */
 // leadIds are UUID v4 today (portal-leads.ts: randomUUID()). Loose on purpose: a too-tight bound would
 // silently drop a real lead's link, while a junk id only ever resolves to the plain Inbox.
-export const INBOX_ITEM_ID = /^(lead:[A-Za-z0-9_-]{1,200}|rec[A-Za-z0-9]{14})$/;
+export const INBOX_ITEM_ID = /^(lead:[A-Za-z0-9_-]{1,200}|rec[A-Za-z0-9]{14}|customer:[A-Za-z0-9_-]{1,200})$/;
 
 /**
  * Mint the URL for one owner text, or `null` when no link should be sent: the switch is off, the
@@ -139,6 +139,10 @@ export async function resolveOwnerLink({
     if (rec.acctScope !== accountScope(viewer.email)) return OWNER_LINK_FALLBACK_PATH;
     if (!viewer.sites.some((s) => s.slug === rec.slug)) return OWNER_LINK_FALLBACK_PATH;
     if (!INBOX_ITEM_ID.test(rec.itemId)) return OWNER_LINK_FALLBACK_PATH;
+
+    if (rec.itemId.startsWith("customer:")) {
+        return customerOpenPath({ slug: rec.slug, customerId: rec.itemId.slice("customer:".length) });
+    }
 
     // Ownership is settled; now WHICH view still holds it. A lead the owner already promoted has
     // left the Inbox (it's a worklist), so it opens in Customers; a callback folded under its

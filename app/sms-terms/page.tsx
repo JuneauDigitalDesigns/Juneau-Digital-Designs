@@ -185,6 +185,88 @@ function ConsentQuote() {
     );
 }
 
+/**
+ * Three states of the "Your phone" step on /terms/accept, in the order a client who opts in
+ * actually sees them. Proves the claim in the closing sentence below the gallery: the consent
+ * checkbox is reachable only through "Yes, text me about my calls", never through "No text
+ * messages" or the forward-my-number path.
+ */
+const PHONE_STEP_SCREENSHOTS: { src: string; width: number; height: number; alt: string; caption: string }[] = [
+    {
+        src: "/sms-terms/terms-accept-phone-step-unchosen.webp",
+        width: 714,
+        height: 440,
+        alt: 'The "Your phone" step on the Terms of Service page before either phone option is chosen: no text-alerts section exists yet, and the Terms checkbox is disabled.',
+        caption: 'Before any choice: the Text alerts section doesn’t exist yet, and the Terms checkbox is still disabled.',
+    },
+    {
+        src: "/sms-terms/terms-accept-new-number-text-alerts-unchosen.webp",
+        width: 696,
+        height: 688,
+        alt: 'The "Your phone" step after choosing "Use a new number": a new Text alerts section has appeared with "Yes, text me about my calls" and "No text messages" options, neither selected.',
+        caption: 'After choosing “Use a new number”: a Text alerts section appears with two options, neither selected yet.',
+    },
+    {
+        src: "/sms-terms/terms-accept-text-alerts-yes-consent-checkbox.webp",
+        width: 661,
+        height: 871,
+        alt: 'The "Your phone" step after choosing "Yes, text me about my calls": a mobile number field and the unticked SMS consent checkbox now appear inside that option.',
+        caption: 'After choosing “Yes, text me about my calls”: the mobile number field and the unticked consent checkbox appear.',
+    },
+];
+
+function PhoneStepGallery() {
+    return (
+        <div
+            style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 16,
+                margin: "0 0 14px",
+            }}
+        >
+            {PHONE_STEP_SCREENSHOTS.map((shot, i) => (
+                <figure
+                    key={shot.src}
+                    style={{
+                        flex: "1 1 220px",
+                        minWidth: 180,
+                        margin: 0,
+                        padding: 10,
+                        background: "var(--surface)",
+                        border: "1px solid var(--rule)",
+                        borderRadius: 10,
+                    }}
+                >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- plain <img>, not next/image:
+                        this page is rendered directly (not through Next's app router) by
+                        test/sms-terms-sample.test.mjs via react-dom/server, and next/image's
+                        `next/image` subpath has no package `exports` entry, so Node's hermetic
+                        ESM loader used by `npm test` cannot resolve it outside the Next bundler. */}
+                    <img
+                        src={shot.src}
+                        alt={shot.alt}
+                        width={shot.width}
+                        height={shot.height}
+                        loading={i === 0 ? "eager" : "lazy"}
+                        style={{ width: "100%", height: "auto", borderRadius: 6, display: "block" }}
+                    />
+                    <figcaption
+                        style={{
+                            marginTop: 8,
+                            fontSize: 13,
+                            lineHeight: 1.5,
+                            color: "var(--fg-2)",
+                        }}
+                    >
+                        {shot.caption}
+                    </figcaption>
+                </figure>
+            ))}
+        </div>
+    );
+}
+
 /* ── Program One — the account lane ─────────────────────────────────────────── */
 
 const PROGRAM_ONE: Section[] = [
@@ -280,6 +362,24 @@ const PROGRAM_ONE: Section[] = [
                     Alerts begin only after both the box is checked and your purchase is completed. If we send you
                     a confirmation text asking you to reply YES, alerts begin once you reply. If you sign but never
                     complete payment, the opt-in expires on its own and no message is ever sent.
+                </p>
+            </>
+        ),
+    },
+    {
+        heading: "What this looks like when you sign up",
+        content: (
+            <>
+                <p style={{ marginBottom: 14 }}>
+                    These three images are the same &ldquo;Your phone&rdquo; step on the Terms of Service
+                    page described above, captured in the order a client actually moves through them.
+                </p>
+                <PhoneStepGallery />
+                <p>
+                    Choosing &ldquo;No text messages&rdquo; never shows the consent checkbox above at all
+                    &mdash; a client who doesn&rsquo;t want call-alert texts is never asked to agree to this
+                    program. The checkbox only appears, and only has to be checked, after choosing
+                    &ldquo;Yes, text me about my calls.&rdquo;
                 </p>
             </>
         ),

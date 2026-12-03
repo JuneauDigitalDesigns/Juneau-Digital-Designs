@@ -211,6 +211,16 @@ export function callBriefBodyV2(
     ].join("\n");
 }
 
+/** v2 brief when the AI booked a job on the call (replacement-campaign sample, Xander 2026-12-03). */
+export function bookingBriefBodyV2(customerName: string | null | undefined, url: string | null): string {
+    return [
+        "New job booked in your portal",
+        `For: ${leadAlertName(customerName, "a customer")}`,
+        ...(url ? [`View it: ${url}`] : []),
+        OWNER_TEXT_STOP_LINE_V2,
+    ].join("\n");
+}
+
 /** An Airtable record id — the call's Inbox item id. Sent by Make as `airtable_record_id`. */
 export const AIRTABLE_RECORD_ID = /^rec[A-Za-z0-9]{14}$/;
 
@@ -358,6 +368,13 @@ export async function notifyOwnerOfCall({
         tag: "call-brief",
         body: v2
             ? async () => {
+                  const booked = await getRedis().get<{ customerId: string; customerName: string | null }>(
+                      `portal:crm:v2:booked:${acctScope}:${slug}:${callId}`,
+                  );
+                  if (booked) {
+                      const url = await ownerItemLink({ acctScope, slug, itemId: `customer:${booked.customerId}` });
+                      return bookingBriefBodyV2(booked.customerName, url);
+                  }
                   const itemId = recordId && AIRTABLE_RECORD_ID.test(recordId) ? recordId : null;
                   return callBriefBodyV2({ callerName, priority }, await ownerItemLink({ acctScope, slug, itemId }));
               }
