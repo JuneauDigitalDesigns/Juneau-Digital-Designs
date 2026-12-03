@@ -203,7 +203,18 @@ export async function recordLeadOnce(input: RecordLeadInput): Promise<{ lead: We
         // Only a race waits. An earlier lead that is gone (the owner deleted it) is replaced at once.
         for (let i = 0; i < (raced ? 10 : 1); i++) {
             if (i > 0) await sleep(100);
-            const merged = await mergeIntoLead(input, holder);
+            const existing = await getLead(input.acctScope, input.slug, holder);
+            if (!existing) continue;
+
+            // Same contact but a DIFFERENT message → new lead, not a merge.
+            const newMsg = input.message?.trim() || null;
+            const oldMsg = existing.message?.trim() || null;
+            if (newMsg && oldMsg && newMsg !== oldMsg && !oldMsg.includes(newMsg)) {
+                holder = null;
+                break;
+            }
+
+            const merged = await mergeIntoLead(input, holder, existing);
             if (merged) {
                 await openFollowUp(input.acctScope, input.slug, merged.leadId);
                 return { lead: merged, merged: true };
@@ -223,8 +234,8 @@ export async function recordLeadOnce(input: RecordLeadInput): Promise<{ lead: We
  * anything it adds that the lead lacks filled in, the count of sends raised, and back to unread
  * so the owner sees they asked again. Null when that lead doesn't exist.
  */
-async function mergeIntoLead(input: RecordLeadInput, leadId: string): Promise<WebLead | null> {
-    const existing = await getLead(input.acctScope, input.slug, leadId);
+async function mergeIntoLead(input: RecordLeadInput, leadId: string, existing?: WebLead | null): Promise<WebLead | null> {
+    if (existing === undefined) existing = await getLead(input.acctScope, input.slug, leadId);
     if (!existing) return null;
     const message = input.message?.trim() || null;
     const said = existing.message ?? "";
