@@ -1,5 +1,6 @@
 import type { Appointment, ApptFields } from "@/app/lib/crm-calendar";
 import type { JobStatus } from "@/app/lib/crm-jobs";
+import type { BookingHours } from "@/app/lib/booking-hours";
 
 /**
  * The calendar's client half of `/api/portal/appointments`. Shared by the calendar page and the
@@ -60,6 +61,28 @@ export async function writeAppointment(
     if (!res?.ok) return null;
     const json = (await res.json().catch(() => ({}))) as { appointment?: Appointment };
     return json.appointment ?? true;
+}
+
+/** The work-hours editor's half of `/api/portal/booking-hours`. */
+export async function fetchBookingHours(slug: string): Promise<BookingHours | null> {
+    const res = await fetch(`/api/portal/booking-hours${q(slug)}`, { cache: "no-store" }).catch(() => null);
+    if (!res?.ok) return null;
+    const json = (await res.json().catch(() => null)) as { hours?: BookingHours | null } | null;
+    return json?.hours ?? null;
+}
+
+export async function writeBookingHours(
+    slug: string,
+    hours: Omit<BookingHours, "updatedAt" | "updatedBy">,
+): Promise<BookingHours | null> {
+    const res = await fetch(`/api/portal/booking-hours${q(slug)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(hours),
+    }).catch(() => null);
+    if (!res?.ok) return null;
+    const json = (await res.json().catch(() => ({}))) as { hours?: BookingHours };
+    return json.hours ?? null;
 }
 
 /** Where "Open customer" goes: their record, over the board. */

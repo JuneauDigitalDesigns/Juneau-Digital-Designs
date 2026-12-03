@@ -21,6 +21,7 @@ import { SectionHeader } from "../ui/Card";
 import { FeatureError, FeatureState } from "../ui/FeatureState";
 import { CALENDAR_NEW_EVENT, fetchCalendar, writeAppointment, type CalendarData, type CalendarFollowUp } from "./api";
 import AppointmentForm, { type ApptFormValues } from "./AppointmentForm";
+import BookingHoursPanel from "./BookingHoursPanel";
 import CalendarStarter from "./CalendarStarter";
 import DayList from "./DayList";
 import MiniMonth from "./MiniMonth";
@@ -312,6 +313,8 @@ export default function CalendarSection({ site }: { site: PortalSiteProps }) {
                     {warning}
                 </p>
             )}
+
+            <BookingHoursPanel siteSlug={site.slug} />
 
             <div className="flex flex-col lg:flex-row gap-4 min-w-0">
                 <div className="flex-1 min-w-0" data-tour="cal-month">

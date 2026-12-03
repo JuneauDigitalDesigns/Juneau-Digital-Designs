@@ -38,7 +38,7 @@ Object.assign(process.env, {
     TWILIO_MESSAGING_SERVICE_SID: MASTER_SERVICE,
 });
 
-const { notifyOwnerOfCall, callBriefBody, callBriefName } = await import("../app/lib/call-brief.ts");
+const { notifyOwnerOfCall, callBriefBody, callBriefName, bookingBriefBodyV2 } = await import("../app/lib/call-brief.ts");
 const { notifyOwnerOfLead } = await import("../app/lib/lead-alert.ts");
 const { accountScope } = await import("../app/lib/portal-kv.ts");
 
@@ -264,6 +264,61 @@ test("the lead alert sends through the same shared path (under v2, the only camp
     } finally {
         delete process.env.OWNER_TEXT_CAMPAIGN;
     }
+});
+
+/* ── A4: the AI receptionist booked a job on this call ────────────────────── */
+
+test("a booked call gets \"New job booked in your portal\" instead of today's lead brief, under v2", async () => {
+    process.env.OWNER_TEXT_CAMPAIGN = "v2";
+    try {
+        seedAccount();
+        seedConsent("granted");
+        kv.set(
+            `portal:crm:v2:booked:${ACCT}:arthurs-plumbing:${CALL}`,
+            JSON.stringify({ customerId: "abc123", customerName: "Dana Reyes" }),
+        );
+        const result = await notifyOwnerOfCall(call());
+        assert.equal(result.sent, true);
+        assert.equal(
+            twilioCalls[0].Body,
+            "New job booked in your portal\nFor: Dana Reyes\nJuneau Digital Designs: Reply STOP to opt out, HELP for help",
+        );
+    } finally {
+        delete process.env.OWNER_TEXT_CAMPAIGN;
+    }
+});
+
+test("a call with no booked marker still gets today's v2 lead brief, not the booking wording", async () => {
+    process.env.OWNER_TEXT_CAMPAIGN = "v2";
+    try {
+        seedAccount();
+        seedConsent("granted");
+        const result = await notifyOwnerOfCall(call());
+        assert.equal(result.sent, true);
+        assert.doesNotMatch(twilioCalls[0].Body, /New job booked/);
+        assert.match(twilioCalls[0].Body, /^New call lead in your portal/);
+    } finally {
+        delete process.env.OWNER_TEXT_CAMPAIGN;
+    }
+});
+
+test("a booking call under v1 falls through to the registered v1 brief, not the booking wording", async () => {
+    seedAccount();
+    seedConsent("granted");
+    kv.set(
+        `portal:crm:v2:booked:${ACCT}:arthurs-plumbing:${CALL}`,
+        JSON.stringify({ customerId: "abc123", customerName: "Dana Reyes" }),
+    );
+    const result = await notifyOwnerOfCall(call());
+    assert.equal(result.sent, true);
+    assert.doesNotMatch(twilioCalls[0].Body, /New job booked/);
+    assert.match(twilioCalls[0].Body, /^Juneau Digital Designs call alert/);
+});
+
+test("a caller's spoken name cannot carry a link or a number into the booking brief either", () => {
+    const body = bookingBriefBodyV2("Visit evil.example/x or call 407-555-0199", null);
+    assert.match(body, /^New job booked in your portal\nFor: Visit evil example x or call\b/);
+    assert.doesNotMatch(body, /evil\.example|\d{3}/);
 });
 
 test("call-brief.ts sends only through textAccountOwner — no second consent check", () => {
