@@ -46,17 +46,29 @@ const SCRIPT_REVISION = "r4";
 export function buildCallScript(
   plan: PlanSlug,
   period: BillingPeriod,
-  opts: { webOnly?: boolean } = {},
+  opts: { webOnly?: boolean; trial?: boolean } = {},
 ): CallScript {
   const s = opts.webOnly ? WEB_ONLY_SCHEDULE : getSchedule(plan);
   const money = (n: number) => `$${n.toLocaleString("en-US")}`;
   const today = s.monthlyPrice + s.onboardingFee;
 
+  // The 14-day free trial's lines replace the three "today" lines, word for word as Xander
+  // approved them on 2026-12-03. Everything before and after is the same script.
+  const billing = opts.trial
+    ? [
+        "You start with a 14-day free trial, and nothing is charged today. The trial starts when you submit your onboarding form and ends 14 days later.",
+        `When it ends, we charge your card ${money(today)}: ${money(s.monthlyPrice)} for your first month plus the one-time onboarding fee of ${money(s.onboardingFee)}. After that, you are charged ${money(s.monthlyPrice)} on that date each month until you cancel.`,
+        "You can cancel any time before the trial ends, and nothing is charged.",
+      ]
+    : [
+        `There is a one-time onboarding fee of ${money(s.onboardingFee)}, charged today with your first month. That makes ${money(today)} today.`,
+        `It renews automatically every month, and you are charged ${money(s.monthlyPrice)} on this date each month until you cancel. There is no minimum term.`,
+        "You can cancel any time from your portal or by emailing us. If you cancel within 30 days of today, we refund this first month's fee, but not the onboarding fee. After that, it stops at the end of the period you have already paid for, and there are no refunds.",
+      ];
+
   const lines = [
     `You are signing up for ${s.name}, billed monthly at ${money(s.monthlyPrice)} a month.`,
-    `There is a one-time onboarding fee of ${money(s.onboardingFee)}, charged today with your first month. That makes ${money(today)} today.`,
-    `It renews automatically every month, and you are charged ${money(s.monthlyPrice)} on this date each month until you cancel. There is no minimum term.`,
-    "You can cancel any time from your portal or by emailing us. If you cancel within 30 days of today, we refund this first month's fee, but not the onboarding fee. After that, it stops at the end of the period you have already paid for, and there are no refunds.",
+    ...billing,
     ...(s.callMinutes != null
       ? [
           `Your plan includes ${s.callMinutes.toLocaleString("en-US")} call-minutes a month. Extra minutes are $${(s.overagePerMinute ?? 0).toFixed(2)} each.`,
@@ -66,7 +78,8 @@ export function buildCallScript(
     "By saying yes, you accept these terms and the full Terms of Service we'll email you. Do you agree?",
   ];
 
-  const version = `${TERMS_VERSION}-${opts.webOnly ? "web-only" : plan}-${period}-${SCRIPT_REVISION}`;
+  // A trial script names itself in the version, so a stored acceptance says which words were read.
+  const version = `${TERMS_VERSION}-${opts.webOnly ? "web-only" : plan}${opts.trial ? "-trial" : ""}-${period}-${SCRIPT_REVISION}`;
   const hash = createHash("sha256")
     .update([version, RECORDING_NOTICE, RECORDING_OPENER, ...lines].join("\n"), "utf8")
     .digest("hex");

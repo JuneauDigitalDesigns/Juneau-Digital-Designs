@@ -69,6 +69,7 @@ test("the approved wording, word for word, with Xander's two changes", () => {
   assert.equal(C.inactiveBannerAfter, "Email hello@juneaudigitaldesigns.com and we'll sort it out.");
   assert.deepEqual(Object.values(C.status).map((v) => (typeof v === "function" ? v("{date}") : v)), [
     "Active",
+    "Free trial",
     "Cancelling on {date}",
     "Cancelled",
     "Payment overdue",

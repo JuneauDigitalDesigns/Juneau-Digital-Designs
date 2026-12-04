@@ -18,9 +18,12 @@ import type { Block, Section } from "./types";
  */
 export function hashTermsForPlan(
   plan: PlanSlug,
-  opts: { webOnly?: boolean; campaign?: TermsCampaign } = {},
+  opts: { webOnly?: boolean; campaign?: TermsCampaign; trial?: boolean } = {},
 ): string {
   const { version, sections } = getTermsForPlan(plan, opts);
+  // The free-trial terms are their own variant (2026-12-03), named in the canonical form for the
+  // same reason web-only is. A standard hash is computed exactly as before.
+  if (opts.trial) return hashSections(version, `${plan}:trial`, sections);
   /**
    * The variant is folded into the canonical form as well as changing the sections.
    *

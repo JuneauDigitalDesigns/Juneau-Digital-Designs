@@ -58,7 +58,7 @@ export async function generateSignedPdf(
   const schedule = webOnly ? WEB_ONLY_SCHEDULE : getSchedule(submission.plan);
   const { version, sections } = isAddendum
     ? getAddendumForPlan(schedule, { siteNames: submission.additionalSites })
-    : getTermsForPlan(submission.plan, { siteNames: submission.additionalSites, webOnly });
+    : getTermsForPlan(submission.plan, { siteNames: submission.additionalSites, webOnly, trial: submission.trial === true });
 
   const doc = await PdfDoc.create();
   const today = new Date().toLocaleDateString("en-US", {

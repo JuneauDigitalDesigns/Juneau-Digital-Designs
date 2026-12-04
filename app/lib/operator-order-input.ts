@@ -5,6 +5,8 @@ import {
     legacyMasterFrom,
     masterNeedsResign,
     normalizeEmail,
+    TRIAL_DAYS,
+    trialAllowed,
     type OperatorOrder,
     type PortalAccount,
 } from "@jdd/schema";
@@ -12,7 +14,7 @@ import { normalizeE164 } from "./phone";
 import { planLimits } from "./plan-limits";
 import { TERMS_VERSION, getSchedule } from "./legal";
 import { nextPaymentAt } from "./moto-charge.mjs";
-import { scriptForOrder, termsHashForOrder } from "./verbal-agreement";
+import { isTrialTerms, scriptForOrder, termsHashForOrder } from "./verbal-agreement";
 
 /**
  * Validation for an operator order, and the facts derived from it that the console shows.
@@ -33,6 +35,7 @@ export type OrderFields = Pick<
     | "receptionistMode"
     | "forwardingNumber"
     | "operator"
+    | "pricing"
 >;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -105,6 +108,12 @@ export function parseOrderFields(body: unknown): { fields: OrderFields } | { err
         return { error: "Enter the business number customers call today." };
     }
 
+    // The 14-day free trial (2026-12-03), chosen on the Order step because the terms read or
+    // sent next have to say whether anything is charged today. Only `true` turns it on.
+    const trial = b.trial === true;
+    if (trial && !trialAllowed(plan)) return { error: "A free trial isn't offered on this plan." };
+    const pricing: OperatorOrder["pricing"] = trial ? { kind: "trial", days: TRIAL_DAYS } : { kind: "standard" };
+
     return {
         fields: {
             leadId,
@@ -113,6 +122,7 @@ export function parseOrderFields(body: unknown): { fields: OrderFields } | { err
             period,
             vertical,
             operator,
+            pricing,
             ...(plan !== "website" && isReceptionistMode(mode) ? { receptionistMode: mode } : {}),
             ...(plan !== "website" && mode === "forwarded" ? { forwardingNumber } : {}),
             client: {
@@ -163,15 +173,30 @@ export function termsView(order: OperatorOrder, kind: "master" | "addendum") {
     const script = scriptForOrder(order, kind);
     const schedule = getSchedule(order.plan);
     const recurring = schedule.monthlyPrice;
+    const firstCharge = recurring + schedule.onboardingFee;
+    const trial = isTrialTerms(order, kind);
     return {
         script,
         termsHash: termsHashForOrder(order, kind),
         totals: {
-            today: recurring + schedule.onboardingFee,
+            // A free trial takes nothing at close: both fees are charged when it ends.
+            today: trial ? 0 : firstCharge,
             recurring,
             period: "monthly" as const,
-            // What the payment screens say renews when: a month on, the same day.
-            nextPaymentAt: nextPaymentAt(Date.now()),
+            // What the payment screens say renews when: a month on, the same day. A trial's first
+            // charge has no date yet: it is fourteen days after the onboarding form, not after today.
+            nextPaymentAt: trial ? null : nextPaymentAt(Date.now()),
+            ...(trial ? { trial: { days: TRIAL_DAYS, firstCharge } } : {}),
         },
     };
+}
+
+/**
+ * A free trial is for a new client's first site (2026-12-03). A returning client adding a site
+ * signs the Site Addendum, which has no trial wording, so a trial there is refused.
+ */
+export function trialRefusal(order: Pick<OperatorOrder, "pricing">, kind: "master" | "addendum"): string | null {
+    return order.pricing.kind === "trial" && kind === "addendum"
+        ? "A free trial is for a new client's first site. This client already has one."
+        : null;
 }

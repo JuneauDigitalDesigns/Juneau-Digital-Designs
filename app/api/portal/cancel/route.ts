@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { isWebOnly, PLAN_LABELS, upsertSite, type PortalSite } from "@jdd/schema";
+import { cancelTrialNow, trialCancelMode } from "@/app/lib/trial-billing";
+import { sendOpsNotice } from "@/app/lib/ops-notice";
 import { Resend } from "resend";
 import { stripe } from "@/app/lib/stripe";
 import { resolvePortalRequest } from "@/app/lib/portal-account";
@@ -8,7 +10,7 @@ import { writeCancelSignal, writeSubToSlug } from "@/app/lib/cancel-kv";
 import { releaseScheduledChange, subscriptionPeriod } from "@/app/lib/plan-billing";
 import { getPlanChange, isPendingPlanChange, savePlanChange } from "@/app/lib/plan-change";
 import { dropBillingCache } from "@/app/lib/portal-kv";
-import { CANCEL_EMAIL_NOTICE, cancelEmailAccess, cancelEmailFooter, cancelOpsEmail } from "@/app/lib/plan-change-copy";
+import { CANCEL_EMAIL_NOTICE, cancelEmailAccess, cancelEmailFooter, cancelOpsEmail, cancellationCardText } from "@/app/lib/plan-change-copy";
 import { quoteFirstMonthRefund, refundFirstMonthAndEnd, type RefundQuote } from "@/app/lib/first-month-refund";
 import { brandedEmailHtml } from "@/app/lib/email-template";
 import { EMAIL, EMAIL_FONT } from "@/app/lib/email-tokens";
@@ -80,7 +82,7 @@ async function resolveSubscription(site: PortalSite): Promise<{ subscriptionId?:
     return { subscriptionId, customerId };
 }
 
-type CancelMode = "refund" | "period-end";
+type CancelMode = "refund" | "period-end" | "trial";
 
 /**
  * The cancel card's data (the contract with the portal UI, 2026-11-24):
@@ -101,6 +103,15 @@ export async function GET(request: Request) {
             { error: "Cancellation already requested", effectiveAt: ctx.site.cancelEffectiveAt },
             { status: 409 },
         );
+    }
+    // A free trial not yet charged ends today with nothing charged (Terms, "Free trial").
+    try {
+        if (await trialCancelMode(ctx.site)) {
+            return NextResponse.json({ mode: "trial", periodEnd: null, periodEndText: null, hasMinutes: siteHasMinutes(ctx.site), refund: null });
+        }
+    } catch (e) {
+        console.error("[portal/cancel] trial check failed", ctx.site.slug, e);
+        return NextResponse.json({ error: "Could not read your billing. Please contact support." }, { status: 500 });
     }
     const { subscriptionId } = await resolveSubscription(ctx.site);
     if (!subscriptionId) {
@@ -165,6 +176,17 @@ export async function POST(request: Request) {
     if (typeof confirm !== "string" || confirm.trim().toLowerCase() !== siteName.toLowerCase()) {
         return NextResponse.json({ error: "Business name does not match, so cancellation is blocked" }, { status: 422 });
     }
+
+    // ── A free trial: ends today, nothing charged (2026-12-03) ─────────────────
+
+    let trialMode: Awaited<ReturnType<typeof trialCancelMode>>;
+    try {
+        trialMode = await trialCancelMode(ctx.site);
+    } catch (e) {
+        console.error("[portal/cancel] trial check failed", ctx.site.slug, e);
+        return NextResponse.json({ error: "Could not read your billing. Please contact support." }, { status: 500 });
+    }
+    if (trialMode) return cancelTrialSite(ctx, trialMode, expect, siteName);
 
     // ── Resolve the Stripe subscription ──────────────────────────────────────
 
@@ -435,4 +457,100 @@ export async function POST(request: Request) {
         refunded: Boolean(refunded),
         ...(refunded ? { refundedAmountText: refunded.amountText, amountCents: refundedCents } : {}),
     });
+}
+
+/**
+ * Cancel a free trial that hasn't charged (Terms, "Free trial": "If you cancel before your free
+ * trial ends, nothing is charged and the Service ends on the day you cancel"). The held onboarding
+ * fee is deleted and the subscription cancelled at once; before the onboarding form there is no
+ * subscription, only the saved card, so there is nothing in Stripe to stop. The site then carries
+ * the same cancellation record and teardown signal as any other cancellation, effective now.
+ */
+async function cancelTrialSite(
+    ctx: Extract<Awaited<ReturnType<typeof resolvePortalRequest>>, { ok: true }>,
+    trialMode: "not-started" | "trialing",
+    expect: unknown,
+    siteName: string,
+): Promise<NextResponse> {
+    // The card promised a paid cancellation (the trial converted, or the page is stale): re-read.
+    if (expect === "refund" || expect === "period-end") {
+        return NextResponse.json(
+            { error: "Your cancellation terms have changed since this page loaded. Please review them again.", mode: "trial" },
+            { status: 409 },
+        );
+    }
+    const subscriptionId = ctx.site.stripeSubscriptionId;
+    const customerId = ctx.site.stripeCustomerId ?? ctx.account.stripeCustomerId;
+    if (trialMode === "trialing" && subscriptionId) {
+        if (!customerId) {
+            return NextResponse.json({ error: "Could not find your billing account. Please contact support." }, { status: 500 });
+        }
+        try {
+            await cancelTrialNow(subscriptionId, customerId);
+        } catch (e) {
+            console.error("[portal/cancel] trial cancel failed", subscriptionId, e);
+            return NextResponse.json({ error: "Failed to cancel your trial. Please contact support." }, { status: 500 });
+        }
+    }
+
+    const now = Date.now();
+    await saveAccount(upsertSite(ctx.account, { slug: ctx.site.slug, cancelRequestedAt: now, cancelEffectiveAt: now }, now));
+    await writeCancelSignal({
+        slug: ctx.site.slug,
+        siteName,
+        plan: ctx.site.plan,
+        accountEmail: ctx.account.email,
+        requestedAt: now,
+        effectiveAt: now,
+        stripeSubscriptionId: subscriptionId ?? "",
+    }).catch(() => {});
+    if (subscriptionId) await writeSubToSlug(subscriptionId, ctx.site.slug).catch(() => {});
+    await dropBillingCache(ctx.account.email, ctx.site.slug);
+
+    const today = formatDate(now);
+    await sendOpsNotice(`[JDD] Free trial cancelled: ${siteName}`, [
+        `<strong>${escapeHtml(siteName)}</strong> (${escapeHtml(ctx.account.email)}) cancelled their free trial on ${today}. Nothing was charged.`,
+        trialMode === "trialing"
+            ? `The trial subscription ${escapeHtml(subscriptionId ?? "")} was cancelled and its held onboarding fee deleted.`
+            : `They hadn't submitted their onboarding form, so no subscription existed.`,
+        `Run the teardown in /manage to release anything provisioned.`,
+    ]).catch((e) => console.error("[portal/cancel] trial ops notice failed", e));
+
+    const resendKey = process.env.RESEND_API_KEY;
+    if (resendKey) {
+        const clientHtml = brandedEmailHtml({
+            title: "Cancellation Confirmed",
+            subtitle: siteName,
+            body: `
+                <p style="margin:0 0 16px;color:${EMAIL.ink};">
+                    We have received your cancellation request for <strong>${escapeHtml(siteName)}</strong>.
+                </p>
+                <div style="background:${EMAIL.panelInset};border-radius:8px;padding:14px 16px;margin-bottom:16px;">
+                    <p style="margin:0 0 8px;font-family:${EMAIL_FONT.display};font-size:15px;font-weight:600;color:${EMAIL.ink};">
+                        Your service ends on
+                    </p>
+                    <p style="margin:0;font-size:24px;font-weight:700;color:${EMAIL.accent2};">
+                        ${today}
+                    </p>
+                </div>
+                <p style="color:${EMAIL.ink};font-size:14px;margin:0 0 12px;">
+                    ${cancellationCardText({ periodEnd: today, trial: true })}
+                </p>
+                <p style="color:${EMAIL.fg3};font-size:13px;margin:0;">
+                    ${CANCEL_EMAIL_NOTICE}
+                </p>
+            `,
+            footerNote: cancelEmailFooter(new Date().toISOString().slice(0, 10)),
+        });
+        await new Resend(resendKey)
+            .emails.send({
+                from: process.env.QUOTE_FROM_EMAIL || "onboarding@resend.dev",
+                to: [ctx.account.email],
+                subject: `Your cancellation request: ${siteName}`,
+                html: clientHtml,
+            })
+            .catch((e: unknown) => console.error("[portal/cancel] trial client receipt failed", e));
+    }
+
+    return NextResponse.json({ ok: true, mode: "trial", effectiveAt: now, effectiveDate: today, refunded: false });
 }

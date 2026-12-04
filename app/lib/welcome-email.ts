@@ -32,6 +32,11 @@ export interface WelcomeEmailData {
   inviteUrl?: string;
   /** A client closed on a call who already has a portal login: "sign in as usual". */
   existingLogin?: boolean;
+  /**
+   * Closed on the 14-day free trial (2026-12-03): nothing has been paid, so the opening line
+   * says the card is saved instead of "we've got your first payment".
+   */
+  trial?: boolean;
 }
 
 /**
@@ -105,6 +110,14 @@ function phoneSummary(mode: ReceptionistMode | undefined, forwardingNumber?: str
  * throw so a Stripe retry can re-attempt, rather than the marker swallowing a lost email. The
  * caller is responsible for keeping the throw off the webhook's response path.
  */
+/**
+ * The opening line for a client closed on the free trial, approved word for word by Xander on
+ * 2026-12-03 ("Approve both lines"). Don't reword it without his sign-off. Nothing was charged, so
+ * it must not say "we've got your first payment".
+ */
+export const WELCOME_TRIAL_OPENING =
+  "Thanks for joining Juneau Digital Designs. You've accepted our Terms of Service and your card is saved for your 14-day free trial, which starts when you submit your onboarding form. Before we start building, here's what we need from you.";
+
 export async function sendWelcomeEmail(data: WelcomeEmailData): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
@@ -244,7 +257,9 @@ export function renderWelcomeEmail(data: WelcomeEmailData): { subject: string; h
   const innerHtml = `
     <p style="margin:0 0 20px;">${
       // One sentence for both routes since Terms of Service v6.0 (item E10).
-      "Thanks for joining Juneau Digital Designs. You've accepted our Terms of Service and we've got your first payment. Before we start building, here's what we need from you."
+      data.trial
+        ? WELCOME_TRIAL_OPENING
+        : "Thanks for joining Juneau Digital Designs. You've accepted our Terms of Service and we've got your first payment. Before we start building, here's what we need from you."
     }</p>
 ${stepsHtml}
 

@@ -87,10 +87,16 @@ function hasOtherBilledSite(account: PortalAccount, site: PortalSite, subscripti
     });
 }
 
-/** The subscription's first paid invoice: the one that opened it, else the earliest paid. */
+/**
+ * The subscription's first paid invoice: the one that opened it, else the earliest paid.
+ *
+ * Only invoices that took money count. A free trial (2026-12-03) opens with a $0 invoice that
+ * Stripe marks paid; "your first payment" is the trial-end invoice that charged the card, and the
+ * 30-day window runs from it (Xander's decision: the refund counts from the day-14 charge).
+ */
 async function firstPaidInvoice(subscriptionId: string): Promise<Stripe.Invoice | null> {
     const list = await stripe.invoices.list({ subscription: subscriptionId, status: "paid", limit: 100 });
-    const paid = list.data.filter((i) => i.status_transitions?.paid_at);
+    const paid = list.data.filter((i) => i.status_transitions?.paid_at && i.amount_paid > 0);
     const opening = paid.find((i) => i.billing_reason === "subscription_create");
     if (opening) return opening;
     return paid.sort((a, b) => (a.status_transitions.paid_at ?? 0) - (b.status_transitions.paid_at ?? 0))[0] ?? null;

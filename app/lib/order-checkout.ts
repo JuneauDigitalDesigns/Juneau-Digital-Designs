@@ -1,10 +1,13 @@
 import "server-only";
-import { createAccount, type OperatorOrder } from "@jdd/schema";
+import type Stripe from "stripe";
+import { createAccount, isTrialOrder, type OperatorOrder } from "@jdd/schema";
 import { stripe } from "./stripe";
 import { getPlan, monthlyPriceIdFor } from "./plans";
 import { getAccount, saveAccount } from "./account-store";
 import { getOrCreateCustomerId } from "./plan-billing";
 import { newPayCode, savePayCode } from "./operator-orders";
+import { getSchedule } from "./legal";
+import { trialCheckoutMessage, trialCheckoutParams } from "./trial-billing-rules.mjs";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://juneaudigitaldesigns.com";
 const LINK_TTL_SECONDS = 60 * 60 * 24; // Stripe's maximum for a Checkout Session
@@ -70,7 +73,23 @@ export async function openOrderCheckout(order: OperatorOrder): Promise<{
         site_slug: order.siteSlug,
     };
 
-    const session = await stripe.checkout.sessions.create({
+    // A 14-day free-trial order saves the card and charges nothing: a setup-mode session. Its
+    // subscription is created when the client submits their onboarding form (trial-billing.ts).
+    const session = isTrialOrder(order)
+        ? await stripe.checkout.sessions.create(
+              trialCheckoutParams({
+                  customerId,
+                  metadata,
+                  successUrl: `${SITE_URL}/checkout/thanks`,
+                  cancelUrl: `${SITE_URL}/checkout/thanks?cancelled=1`,
+                  expiresAt: expiresAtSeconds,
+                  message: trialCheckoutMessage({
+                      monthlyCents: Math.round(getSchedule(order.plan).monthlyPrice * 100),
+                      onboardingCents: Math.round(getSchedule(order.plan).onboardingFee * 100),
+                  }),
+              }) as Stripe.Checkout.SessionCreateParams,
+          )
+        : await stripe.checkout.sessions.create({
         mode: "subscription",
         line_items,
         customer: customerId,

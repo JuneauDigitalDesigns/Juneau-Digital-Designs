@@ -30,7 +30,7 @@ interface Invoice {
 }
 
 interface BillingData {
-    state: "ready" | "pending-build" | "connecting" | "not-billed" | "error";
+    state: "ready" | "pending-build" | "trial-not-started" | "connecting" | "not-billed" | "error";
     plan?: string;
     status?: string;
     statusKind?: BillingStatusKind;
@@ -68,7 +68,7 @@ const CONTACT = "hello@juneaudigitaldesigns.com";
 
 /** `GET /api/portal/cancel`: what cancelling this site would do right now. */
 interface CancelTerms {
-    mode: "refund" | "period-end";
+    mode: "refund" | "period-end" | "trial";
     periodEndText?: string;
     hasMinutes?: boolean;
     refund?: { amountCents: number; amountText: string; windowEndsAt: number } | null;
@@ -80,6 +80,7 @@ function cardText(terms: CancelTerms | null, periodEnd: number | null, site: Por
         periodEnd: terms?.periodEndText ?? date(periodEnd),
         refund: terms?.mode === "refund" && terms.refund ? { amount: terms.refund.amountText } : null,
         hasMinutes: terms?.hasMinutes ?? !site.webOnly,
+        trial: terms?.mode === "trial",
     });
 }
 
@@ -135,7 +136,9 @@ export default function BillingSection({
         // Three different reasons there's nothing to show, and only one of them is a
         // promise we can keep. "not-billed" is a settled fact, not a pending task.
         const body =
-            data.state === "pending-build"
+            data.state === "trial-not-started"
+                ? C.trialNotStarted
+                : data.state === "pending-build"
                 ? "Your invoices and next charge date will appear here once your site is live."
                 : data.state === "not-billed"
                   ? "This site isn't billed through the portal, so there's nothing to show here. Get in touch about anything billing-related and we'll sort it out directly."
@@ -167,7 +170,11 @@ export default function BillingSection({
 
     const kind: BillingStatusKind = data.statusKind ?? "active";
     const status: BillingStatus =
-        kind === "cancelling" && data.endsAt ? { kind, endsAt: data.endsAt } : kind === "cancelling" ? { kind: "active" } : { kind };
+        (kind === "cancelling" || kind === "trial") && data.endsAt
+            ? { kind, endsAt: data.endsAt }
+            : kind === "cancelling" || kind === "trial"
+              ? { kind: "active" }
+              : { kind };
     const invoices = data.invoices ?? [];
     const amount = money(data.amount, data.currency);
     const endsOn = status.kind === "cancelling" ? date(status.endsAt) : "";
@@ -178,6 +185,7 @@ export default function BillingSection({
                 status={status}
                 canUpdateCard={Boolean(data.canUpdateCard)}
                 endedAt={data.endedAt ?? data.currentPeriodEnd ?? null}
+                trialCharge={money(data.nextPayment?.amount, data.nextPayment?.currency ?? data.currency)}
             />
 
             <div data-tour="billing-plan" className="grid grid-cols-2 lg:grid-cols-3 gap-4">
@@ -312,7 +320,7 @@ export default function BillingSection({
             </SectionCard>
 
             {/* Q5: any site with a subscription can cancel, live or not. */}
-            {(status.kind === "active" || status.kind === "overdue" || status.kind === "cancelling") && (
+            {(status.kind === "active" || status.kind === "trial" || status.kind === "overdue" || status.kind === "cancelling") && (
                 <CancellationCard
                     site={site}
                     periodEnd={data.currentPeriodEnd ?? null}
@@ -324,7 +332,7 @@ export default function BillingSection({
 }
 
 function statusTone(kind: BillingStatusKind): "default" | "positive" | "negative" | "warn" {
-    if (kind === "active") return "positive";
+    if (kind === "active" || kind === "trial") return "positive";
     if (kind === "cancelling") return "warn";
     if (kind === "overdue") return "negative";
     return "default";
@@ -332,7 +340,7 @@ function statusTone(kind: BillingStatusKind): "default" | "positive" | "negative
 
 function NextPaymentTile({ data, kind, minutes }: { data: BillingData; kind: BillingStatusKind; minutes: boolean }) {
     const next = data.nextPayment ?? null;
-    if (kind === "active") {
+    if (kind === "active" || kind === "trial") {
         // The real next invoice (overage included); the plan price only if Stripe's preview failed.
         const value = next ? money(next.amount, next.currency) : money(data.amount, data.currency);
         const on = next?.dueAt ?? data.currentPeriodEnd ?? null;
@@ -352,15 +360,22 @@ function StatusBanner({
     status,
     canUpdateCard,
     endedAt,
+    trialCharge,
 }: {
     status: BillingStatus;
     canUpdateCard: boolean;
     /** When a cancelled subscription ended (epoch ms). */
     endedAt: number | null;
+    /** The free trial's first charge, "$494.00": Stripe's preview of the trial-end invoice. */
+    trialCharge: string | null;
 }) {
     if (status.kind === "active") return null;
     const content =
-        status.kind === "cancelling"
+        status.kind === "trial"
+            ? trialCharge
+                ? { tone: "off", title: C.trialBanner(date(status.endsAt), trialCharge), body: "" }
+                : null
+            : status.kind === "cancelling"
             ? { tone: "warn", title: C.cancellingBanner(date(status.endsAt)), body: C.cancellingBannerAfter }
             : status.kind === "cancelled"
               ? { tone: "off", title: C.cancelledBanner(date(endedAt)), body: C.cancelledBannerAfter }
@@ -371,6 +386,8 @@ function StatusBanner({
                       body: canUpdateCard ? C.overdueBannerAfter : C.overdueBannerAfterNoCardPage,
                   }
                 : { tone: "off", title: C.inactiveBanner, body: C.inactiveBannerAfter };
+    // A trial with no known first charge shows no banner rather than a sentence with no amount.
+    if (!content) return null;
 
     const colour =
         content.tone === "warn"
@@ -391,7 +408,7 @@ function StatusBanner({
             <p className="font-semibold mb-0.5" style={{ color: "var(--fg)" }}>
                 {content.title}
             </p>
-            <p>{content.body}</p>
+            {content.body && <p>{content.body}</p>}
         </div>
     );
 }
@@ -629,7 +646,7 @@ function CancelDialog({
                 body: JSON.stringify({ confirm, expect: terms?.mode ?? "period-end" }),
             });
             const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-            if (res.status === 409 && (data.mode === "refund" || data.mode === "period-end") && data.mode !== (terms?.mode ?? "period-end")) {
+            if (res.status === 409 && (data.mode === "refund" || data.mode === "period-end" || data.mode === "trial") && data.mode !== (terms?.mode ?? "period-end")) {
                 // The card is re-read, so the client sees the new promise before confirming again.
                 const next = await fetch(`/api/portal/cancel?site=${encodeURIComponent(site.slug)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
                 if (next && typeof next.mode === "string") onTerms(next as CancelTerms);
@@ -666,7 +683,7 @@ function CancelDialog({
                     {cardText(terms, periodEnd, site)}
                 </p>
                 <p className="text-sm mb-3" style={{ color: "var(--fg-2)" }}>
-                    {terms?.mode === "refund" ? C.confirmAfterRefund : C.confirmAfter}
+                    {terms?.mode === "refund" || terms?.mode === "trial" ? C.confirmAfterRefund : C.confirmAfter}
                 </p>
                 <FieldRow label={C.confirmField(site.name)}>
                     <input

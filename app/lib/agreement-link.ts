@@ -6,7 +6,7 @@ import { getAddendumForPlan, getSchedule, getTermsForPlan } from "./legal";
 import type { Section } from "./legal/types";
 import { accountFacts } from "./operator-order-input";
 import { getOrder, transitionOrder } from "./operator-orders";
-import { recordClickwrapOrderAcceptance, termsHashForOrder } from "./verbal-agreement";
+import { isTrialTerms, recordClickwrapOrderAcceptance, termsHashForOrder } from "./verbal-agreement";
 import { agreementLinkState, newAgreeCode, orderDocFingerprint } from "./agreement-link.mjs";
 import { hashConsentText, savePendingConsent } from "./sms-consent";
 import type { SmsConsentCopy } from "./sms-consent-text";
@@ -118,7 +118,11 @@ export async function resolveAgreementLink(code: string): Promise<
     const doc =
         kind === "addendum"
             ? getAddendumForPlan(getSchedule(order.plan))
-            : getTermsForPlan(order.plan, { webOnly: order.plan === "starter" && order.receptionistMode === "declined" });
+            : getTermsForPlan(order.plan, {
+                  webOnly: order.plan === "starter" && order.receptionistMode === "declined",
+                  // The page shows the words the hash names: the trial terms on a trial order.
+                  trial: isTrialTerms(order, kind),
+              });
     return { state, order, sections: doc.sections, termsHash, version: doc.version };
 }
 

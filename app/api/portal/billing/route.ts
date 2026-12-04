@@ -8,6 +8,8 @@ import { accountScope, billingKey, getCached, setCached, BILLING_TTL } from "@/a
 import { billingStatus, type BillingStatusKind } from "@/app/lib/billing-tab";
 import { cardOnFile } from "@/app/lib/billing-card";
 import { cardPageConfigured } from "@/app/lib/billing-portal";
+import { SCHEDULES } from "@/app/lib/legal/schedules";
+import type { PortalPlan } from "@jdd/schema";
 
 export const runtime = "nodejs";
 
@@ -70,23 +72,33 @@ async function nextPaymentFor(
     kind: BillingStatusKind,
     invoices: InvoiceRow[],
     period: { start: number; end: number } | null,
+    plan?: PortalPlan,
 ): Promise<{ amount: number; currency: string; dueAt: number | null; dueNow: boolean } | null> {
     if (kind === "overdue") {
         const open = invoices.find((i) => i.status === "open" && i.amountRemaining > 0);
         return open ? { amount: open.amountRemaining, currency: open.currency, dueAt: null, dueNow: true } : null;
     }
-    if (kind !== "active") return null;
+    if (kind !== "active" && kind !== "trial") return null;
     try {
+        // On a free trial this is the trial-end invoice: the first month plus the held onboarding
+        // fee, charged on `trial_end`.
         const preview = await stripe.invoices.createPreview({ subscription: sub.id });
+        const dueS = kind === "trial" ? (sub.trial_end ?? period?.end ?? null) : (period?.end ?? null);
         return {
             amount: preview.amount_due,
             currency: preview.currency,
-            dueAt: period ? period.end * 1000 : null,
+            dueAt: dueS ? dueS * 1000 : null,
             dueNow: false,
         };
     } catch (e) {
         // The tile falls back to the plan price rather than the page failing.
         console.error("[portal/billing] invoice preview failed", sub.id, e);
+        // A trial's banner states the first charge, so it falls back to the plan's own figures
+        // (the month plus the onboarding fee) rather than to no amount.
+        const s = kind === "trial" && plan ? SCHEDULES[plan] : null;
+        if (s && sub.trial_end) {
+            return { amount: Math.round((s.monthlyPrice + s.onboardingFee) * 100), currency: "usd", dueAt: sub.trial_end * 1000, dueNow: false };
+        }
         return null;
     }
 }
@@ -107,6 +119,11 @@ export async function GET(request: Request) {
     // the tab shows it like any other (Q5: they can cancel it too). Only a site with nothing to
     // show yet gets the "once your site is live" note. This used to return that note for every
     // site that wasn't live, subscription or not.
+    // A free trial whose clock hasn't started: the card is saved and nothing is scheduled until
+    // the onboarding form is submitted (2026-12-03).
+    if (!subscriptionId && ctx.site.trial && !ctx.site.trial.startedAt) {
+        return NextResponse.json({ state: "trial-not-started", plan: ctx.site.plan });
+    }
     if (!subscriptionId && ctx.site.status !== "live") {
         return NextResponse.json({ state: "pending-build", plan: ctx.site.plan });
     }
@@ -158,6 +175,7 @@ export async function GET(request: Request) {
         cancelAtPeriodEnd: sub.cancel_at_period_end,
         periodEnd: period ? period.end * 1000 : null,
         requestedEndsAt: ctx.site.cancelEffectiveAt ?? null,
+        trialEnd: sub.trial_end ? sub.trial_end * 1000 : null,
     });
 
     let invoices: InvoiceRow[] = [];
@@ -180,7 +198,7 @@ export async function GET(request: Request) {
         console.error("[portal/billing] invoice list failed", subscriptionId, e);
     }
 
-    const nextPayment = await nextPaymentFor(sub, status.kind, invoices, period);
+    const nextPayment = await nextPaymentFor(sub, status.kind, invoices, period, ctx.site.plan as PortalPlan);
 
     // Enterprise: one subscription pays for every site on it, so the tab lists them all.
     const sitesOnPlan =

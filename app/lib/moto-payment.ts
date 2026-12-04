@@ -1,7 +1,8 @@
 import "server-only";
 import { Redis } from "@upstash/redis";
 import type Stripe from "stripe";
-import { createAccount, type OperatorOrder } from "@jdd/schema";
+import { createAccount, isTrialOrder, type OperatorOrder } from "@jdd/schema";
+import { trialRef } from "./trial-billing-rules.mjs";
 import { stripe } from "./stripe";
 import { getPlan, monthlyPriceIdFor } from "./plans";
 import { getSchedule } from "./legal";
@@ -232,8 +233,13 @@ export interface ChargePreview {
     period: OperatorOrder["period"];
     /** Stripe's own figure for the first invoice. Charging is refused unless it equals `amountCents`. */
     stripeAmountCents: number | null;
-    /** When the next charge falls if the card is charged now: a month on, same day. */
-    nextPaymentAt: number;
+    /**
+     * When the next charge falls if the card is charged now: a month on, same day. Null on a free
+     * trial, whose first charge is fourteen days after the onboarding form, a date not known yet.
+     */
+    nextPaymentAt: number | null;
+    /** A free-trial order: nothing is charged now; `firstChargeCents` is charged when it ends. */
+    trial?: { days: number; firstChargeCents: number };
     /** What the client's bank statement will show, from the Stripe account's settings. */
     statementDescriptor: string | null;
 }
@@ -294,12 +300,26 @@ export async function previewMotoCharge(order: OperatorOrder): Promise<ChargePre
     if (order.payment?.method !== "dashboard-moto" || !state) {
         throw new MotoError("Choose Enter card first.", "not-card", 409);
     }
+    const trial = isTrialOrder(order);
     const [pm, stripeAmountCents, descriptor] = await Promise.all([
         findCard(order, state),
-        stripePreviewCents(order),
+        // A trial charges nothing now, so there is no first invoice to preview.
+        trial ? Promise.resolve(0) : stripePreviewCents(order),
         statementDescriptor(),
     ]);
     const { todayCents, recurringCents } = orderAmountCents(order);
+    if (trial) {
+        return {
+            card: pm ? cardOf(pm) : null,
+            amountCents: 0,
+            recurringCents,
+            period: "monthly",
+            stripeAmountCents,
+            nextPaymentAt: null,
+            trial: { days: order.pricing.kind === "trial" ? order.pricing.days : 14, firstChargeCents: todayCents },
+            statementDescriptor: descriptor,
+        };
+    }
     return {
         card: pm
             ? {
@@ -321,7 +341,75 @@ export async function previewMotoCharge(order: OperatorOrder): Promise<ChargePre
 
 export type ChargeOutcome =
     | { outcome: "paid"; order: OperatorOrder; receipt: ChargeReceipt | null; statementDescriptor: string | null }
+    /** A free-trial order: the card is saved and the order fulfilled. Nothing was charged. */
+    | { outcome: "card-saved"; order: OperatorOrder; card: { brand: string; last4: string } | null }
     | { outcome: "requires_action" | "declined"; message: string };
+
+function cardOf(pm: { id: string; card?: { brand?: string; last4?: string; exp_month?: number; exp_year?: number } | null }) {
+    return {
+        id: pm.id,
+        brand: pm.card?.brand ?? "card",
+        last4: pm.card?.last4 ?? "",
+        expMonth: pm.card?.exp_month ?? null,
+        expYear: pm.card?.exp_year ?? null,
+    };
+}
+
+/**
+ * The card path on a free-trial order (2026-12-03): save the card for the charge when the trial
+ * ends, and fulfil the order. Never creates a subscription and never charges: the subscription is
+ * created when the client submits their onboarding form (`trial-billing.ts`).
+ *
+ * `requestedCents` must be 0, the amount the screen showed, so a console that still believes it
+ * is charging can't settle a trial, and a trial screen can't settle a paid order.
+ */
+async function saveTrialCard(
+    order: OperatorOrder,
+    state: MotoState,
+    requestedCents: unknown,
+    paymentMethodId: unknown,
+): Promise<ChargeOutcome> {
+    if (order.status !== "awaiting-payment" || order.payment?.method !== "dashboard-moto") {
+        throw new MotoError(`Can't save a card while the order is ${order.status}.`, "bad-status", 409);
+    }
+    if (requestedCents !== 0) throw new MotoError("Nothing is charged on a free trial. Reload the order.", "amount-mismatch", 409);
+
+    const locked = await getRedis().set(lockKey(order.id), Date.now(), { nx: true, ex: LOCK_TTL_SECONDS });
+    if (!locked) throw new MotoError("This card is already being saved.", "charge-in-progress", 409);
+    try {
+        const customerId = order.payment?.stripeCustomerId ?? "";
+        let pmId: string;
+        if (typeof paymentMethodId === "string") {
+            // Saved as a phone order, the same SetupIntent the paid card path uses before charging.
+            const si = await stripe.setupIntents.create(
+                motoSetupParams({ customerId, paymentMethodId, orderId: order.id }) as Stripe.SetupIntentCreateParams,
+                { idempotencyKey: `jdd-order-card-setup:${order.id}:${paymentMethodId}` },
+            );
+            if (si.status !== "succeeded") {
+                await saveOrder({ ...order, events: [...order.events, { at: Date.now(), kind: "payment-card-auth", text: "Card needs bank verification. Nothing was saved" }] });
+                return { outcome: "requires_action", message: "This card needs bank verification. Use a payment link instead. Nothing was saved or charged." };
+            }
+            pmId = paymentMethodId;
+        } else {
+            const pm = await findCard(order, state);
+            if (!pm) throw new MotoError("No card has been added on the Stripe customer page yet.", "no-card", 409);
+            pmId = pm.id;
+        }
+        await fulfilOperatorPayment(order.id, { ref: trialRef(order.id), customerId, trialCard: pmId });
+        const saved = (await getOrder(order.id)) ?? order;
+        const pm = await stripe.paymentMethods.retrieve(pmId).catch(() => null);
+        return { outcome: "card-saved", order: saved, card: pm ? { brand: pm.card?.brand ?? "card", last4: pm.card?.last4 ?? "" } : null };
+    } catch (e) {
+        if (isMotoUnavailableError(e as { code?: string; param?: string; message?: string })) {
+            throw new MotoError("Card entry in the wizard isn't switched on for this Stripe account yet. Add the card in Stripe instead.", "moto-unavailable", 409);
+        }
+        const kind = classifyChargeError(e as { type?: string; code?: string; decline_code?: string });
+        if (kind === "error") throw e;
+        return { outcome: kind === "requires_action" ? "requires_action" : "declined", message: `The card couldn't be saved. Nothing was charged.${declineDetail(e)}` };
+    } finally {
+        await getRedis().del(lockKey(order.id)).catch(() => {});
+    }
+}
 
 /**
  * Charge the card. Only while the order is awaiting payment on the card path, and only the
@@ -348,6 +436,12 @@ export async function chargeMotoOrder(
         throw new MotoError("That isn't a card from Stripe's card field.", "bad-card", 400);
     }
     const state = await readState(order.id);
+    if (isTrialOrder(order)) {
+        // Already saved (a repeat request, a reopened wizard): the outcome again, nothing new.
+        if (order.status === "paid" || order.status === "fulfilled") return { outcome: "card-saved", order, card: null };
+        if (!state) throw new MotoError("Choose Enter card first.", "not-card", 409);
+        return saveTrialCard(order, state, requestedCents, paymentMethodId);
+    }
     if (order.status === "paid" || order.status === "fulfilled") {
         // Already charged (a repeat request, a reopened wizard): the receipt again, never a charge.
         const sub = state?.subscriptionId
