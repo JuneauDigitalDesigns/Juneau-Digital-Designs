@@ -111,9 +111,9 @@ function phoneSummary(mode: ReceptionistMode | undefined, forwardingNumber?: str
  * caller is responsible for keeping the throw off the webhook's response path.
  */
 /**
- * The opening line for a client closed on the free trial. DRAFT, not yet approved word for word by
- * Xander (the standard line's trial counterpart; flagged in the PR). Nothing was charged, so it
- * must not say "we've got your first payment".
+ * The opening line for a client closed on the free trial, approved word for word by Xander on
+ * 2026-12-03 ("Approve both lines"). Don't reword it without his sign-off. Nothing was charged, so
+ * it must not say "we've got your first payment".
  */
 export const WELCOME_TRIAL_OPENING =
   "Thanks for joining Juneau Digital Designs. You've accepted our Terms of Service and your card is saved for your 14-day free trial, which starts when you submit your onboarding form. Before we start building, here's what we need from you.";

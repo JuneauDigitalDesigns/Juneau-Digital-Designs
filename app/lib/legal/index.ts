@@ -122,7 +122,10 @@ function withTrial(defs: SectionDef[]): SectionDef[] {
   });
 }
 
-/** The plan summary's onboarding-fee row on trial terms: it is not charged at checkout. */
+/**
+ * The plan summary's onboarding-fee row on trial terms: it is not charged at checkout. The trial
+ * wording was approved word for word by Xander on 2026-12-03 ("Approve both lines").
+ */
 function trialFeeRow([label, value]: [string, string]): [string, string] {
   return [label.replace("(charged once, at checkout)", "(charged once, when your free trial ends)"), value];
 }

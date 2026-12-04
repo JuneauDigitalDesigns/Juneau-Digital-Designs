@@ -409,3 +409,20 @@ test("the first-month refund counts from the first charge, not the trial's $0 in
     const src = readFileSync(new URL("../app/lib/first-month-refund.ts", import.meta.url), "utf8");
     assert.match(src, /i\.status_transitions\?\.paid_at && i\.amount_paid > 0/);
 });
+
+test("the welcome email and the fee row say what Xander approved for a trial (2026-12-03)", async () => {
+    const { WELCOME_TRIAL_OPENING, renderWelcomeEmail } = await import("../app/lib/welcome-email.ts");
+    assert.equal(
+        WELCOME_TRIAL_OPENING,
+        "Thanks for joining Juneau Digital Designs. You've accepted our Terms of Service and your card is saved for your 14-day free trial, which starts when you submit your onboarding form. Before we start building, here's what we need from you.",
+    );
+    const base = { signerEmail: "pat@trial.example", signerName: "Pat", clientLegalName: "Trial Plumbing LLC", plan: "starter", receptionistMode: "forwarded", siteSlug: "trial-plumbing" };
+    const trial = renderWelcomeEmail({ ...base, trial: true }).html;
+    assert.ok(trial.includes(WELCOME_TRIAL_OPENING));
+    assert.doesNotMatch(trial, /we've got your first payment/);
+    assert.match(renderWelcomeEmail(base).html, /we've got your first payment/, "a paid client's email is unchanged");
+
+    const rows = getTermsForPlan("starter", { trial: true, campaign: "v1" }).sections.at(-1).subsections.flatMap((s) => s.blocks).filter((b) => b.kind === "table").flatMap((b) => b.rows);
+    assert.ok(rows.some(([label]) => label === "One-time onboarding fee (charged once, when your free trial ends)"));
+    assert.ok(!rows.some(([label]) => label.includes("at checkout")));
+});
