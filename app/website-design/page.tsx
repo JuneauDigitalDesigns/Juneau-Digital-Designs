@@ -5,6 +5,7 @@ import CarryFrame from "@/app/components/services/CarryFrame";
 import SearchResult from "@/app/components/services/SearchResult";
 import ServiceClose from "@/app/components/services/ServiceClose";
 import ServiceRail from "@/app/components/services/ServiceRail";
+import SearchesBand from "@/app/components/home/SearchesBand";
 import { WEBSITE_PLAN } from "@/app/lib/service-prices";
 import { WEBSITE_DESIGN_DESCRIPTION, WEBSITE_DESIGN_TITLE, pageMetadata, websiteDesignJsonLd } from "@/app/lib/site-seo";
 
@@ -21,6 +22,12 @@ export const metadata: Metadata = pageMetadata("/website-design", WEBSITE_DESIGN
  * a search result taken apart, and questions with their answers hanging off them. No region is
  * named and no single trade is (Xander: "pretty ambiguous, but clear"); the search rotates
  * through six. The price is the cheapest website plan's, from the plan list. Styles: `.svc-*`.
+ *
+ * Reordered on 5 Dec 2026 to follow the customer (Xander, from the wireframe
+ * https://claude.ai/artifact/Pu7ux3CrQFkTcNA4LMPWsC): they search, find the site, land on it, and
+ * only then does how it gets built matter. So "Built to be found." comes first, opened by the
+ * homepage's searches ("What they're searching for", moved here word for word), then "What every
+ * site carries.", then the timeline, then the questions.
  */
 export default function WebsiteDesignPage() {
     return (
@@ -55,6 +62,49 @@ export default function WebsiteDesignPage() {
 
             <section className="svc-sec svc-gut">
                 <div className="svc-inner">
+                    <div className="svc-head">
+                        <h2 className="svc-h2">
+                            Built to be <span className="svc-em">found.</span>
+                        </h2>
+                        <p className="svc-lede">
+                            Under all of it: page titles and descriptions, a sitemap, structured data, and fast pages that work on phones.
+                        </p>
+                    </div>
+                    <SearchesBand />
+                    <div className="svc-found">
+                        <SearchResult />
+                        <div>
+                            <ol className="svc-under">
+                                <li><b>1</b><span>A page title for every page</span></li>
+                                <li><b>2</b><span>A description written for every page</span></li>
+                                <li><b>3</b><span>A sitemap, so every page gets found</span></li>
+                                <li><b>4</b><span>Structured data, so search engines read your business right</span></li>
+                                <li><b>5</b><span>Fast pages that work on phones</span></li>
+                            </ol>
+                            <p className="svc-honest">
+                                We do the technical side properly: page speed, titles and descriptions, structured data, sitemaps.{" "}
+                                <strong>What we won&apos;t do is promise you a ranking.</strong>{" "}
+                                Nobody controls Google&apos;s results, and anyone who says otherwise is selling something.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section className="svc-sec svc-wash svc-gut">
+                <div className="svc-inner">
+                    <div className="svc-head">
+                        <h2 className="svc-h2">
+                            What every site <span className="svc-em">carries.</span>
+                        </h2>
+                        <p className="svc-lede">Built from the details you give us, in your name, your colours, your services and your towns.</p>
+                    </div>
+                    <CarryFrame />
+                </div>
+            </section>
+
+            <section className="svc-sec svc-gut">
+                <div className="svc-inner">
                     <div className="svc-head svc-head-c">
                         <h2 className="svc-h2">
                             From a few answers to a <span className="svc-em">live site.</span>
@@ -86,48 +136,6 @@ export default function WebsiteDesignPage() {
                             <p className="svc-m-cut">Your site, your receptionist, your portal, and the texts we send you about new leads.</p>
                         </li>
                     </ol>
-                </div>
-            </section>
-
-            <section className="svc-sec svc-wash svc-gut">
-                <div className="svc-inner">
-                    <div className="svc-head">
-                        <h2 className="svc-h2">
-                            What every site <span className="svc-em">carries.</span>
-                        </h2>
-                        <p className="svc-lede">Built from the details you give us, in your name, your colours, your services and your towns.</p>
-                    </div>
-                    <CarryFrame />
-                </div>
-            </section>
-
-            <section className="svc-sec svc-gut">
-                <div className="svc-inner">
-                    <div className="svc-head">
-                        <h2 className="svc-h2">
-                            Built to be <span className="svc-em">found.</span>
-                        </h2>
-                        <p className="svc-lede">
-                            Under all of it: page titles and descriptions, a sitemap, structured data, and fast pages that work on phones.
-                        </p>
-                    </div>
-                    <div className="svc-found">
-                        <SearchResult />
-                        <div>
-                            <ol className="svc-under">
-                                <li><b>1</b><span>A page title for every page</span></li>
-                                <li><b>2</b><span>A description written for every page</span></li>
-                                <li><b>3</b><span>A sitemap, so every page gets found</span></li>
-                                <li><b>4</b><span>Structured data, so search engines read your business right</span></li>
-                                <li><b>5</b><span>Fast pages that work on phones</span></li>
-                            </ol>
-                            <p className="svc-honest">
-                                We do the technical side properly: page speed, titles and descriptions, structured data, sitemaps.{" "}
-                                <strong>What we won&apos;t do is promise you a ranking.</strong>{" "}
-                                Nobody controls Google&apos;s results, and anyone who says otherwise is selling something.
-                            </p>
-                        </div>
-                    </div>
                 </div>
             </section>
 

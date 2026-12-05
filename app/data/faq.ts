@@ -7,7 +7,7 @@ import { WEBSITE_PLAN } from "./website-plan";
  *
  * Two pages read this: /pricing prints `PRICING_FAQS` under its plan cards, and /faq prints
  * `FAQ_GROUPS`, which is the same pricing answers plus the four that used to sit in the
- * homepage's "Before you call." section. Both pages read the same objects, so an answer edited
+ * homepage's "Before you call." section, and the few that only /faq carries. Both pages read the same objects, so an answer edited
  * here changes on both and the two cannot drift apart.
  *
  * Client-facing copy, approved by Xander word for word (the pricing answers when /pricing was
@@ -23,6 +23,8 @@ export interface FaqEntry {
     a: string | string[];
     /** An anchor other copy links to. */
     id?: string;
+    /** A link printed after the answer, to the page that says it in full. */
+    link?: { href: string; label: string };
 }
 
 const minutes = (slug: "starter" | "growth" | "enterprise") =>
@@ -140,6 +142,18 @@ const CANT_ANSWER: FaqEntry = {
     a: "It takes their details, puts the lead in your portal, and texts you that it's there. It doesn't guess, and it doesn't make things up about your business.",
 };
 
+/**
+ * The homepage's "What it will never do. / What it does instead." moved here on 5 Dec 2026 (Xander,
+ * from the wireframe https://claude.ai/artifact/Pu7ux3CrQFkTcNA4LMPWsC). The four rows already live
+ * on /ai-receptionist, so this answers in one paragraph and links to them there, rather than keeping
+ * a second copy of the table.
+ */
+const NEVER_DOES: FaqEntry = {
+    q: "What won't the receptionist do?",
+    a: "It never quotes a price, books a time or promises an arrival, says it's a person, or guesses about your business. Each time, it tells the caller the team will follow up, and the question comes to you.",
+    link: { href: "/ai-receptionist#never", label: "See exactly what it says instead." },
+};
+
 const WRITE_CONTENT: FaqEntry = {
     q: "Do I have to write the content?",
     a: "No. You answer some questions about your business and we write it. Most people are done in one sitting. The writing is what stalls everyone for six months, so we took it off your plate.",
@@ -167,7 +181,7 @@ export const PRICING_FAQS: FaqEntry[] = [
 
 /** /faq: every pricing answer plus the four from the homepage, grouped by what they're about. */
 export const FAQ_GROUPS: { label: string; entries: FaqEntry[] }[] = [
-    { label: "The receptionist", entries: [AI_INSTEAD_OF_ME, REPLACING_RECEPTIONIST, ANSWERING_SERVICE, ROBOT, CANT_ANSWER, WEBSITE_ONLY] },
+    { label: "The receptionist", entries: [AI_INSTEAD_OF_ME, REPLACING_RECEPTIONIST, ANSWERING_SERVICE, ROBOT, CANT_ANSWER, NEVER_DOES, WEBSITE_ONLY] },
     { label: "Your website", entries: [HAVE_A_SITE, WRITE_CONTENT, GOOGLE, OWN_SITE, NOT_HAPPY] },
     { label: "Your plan", entries: [CONTRACT, MINUTES, KEEP_NUMBER] },
     { label: "Getting set up", entries: [HOW_FAST, FORWARDING] },

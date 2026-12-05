@@ -59,6 +59,12 @@ const orlando = read(PAGES["/orlando"]);
 const carry = read("app/components/services/CarryFrame.tsx");
 const search = read("app/components/services/SearchResult.tsx");
 const towns = read("app/components/services/TownPages.tsx");
+const searchesBand = read("app/components/home/SearchesBand.tsx");
+const askedBand = read("app/components/home/AskedBand.tsx");
+const lands = read("app/components/home/LeadLands.tsx");
+
+/** The <h2> headings of a page, in order, tags stripped. */
+const h2s = (src) => [...src.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => prose(m[1].replace(/<[^>]+>/g, "")).trim());
 
 test("every service page and /orlando is a real page, in the sitemap and in the menus", () => {
     const urls = sitemap().map((e) => e.url);
@@ -154,6 +160,32 @@ test("/website-design says what was approved", () => {
     assert.doesNotMatch(carry, /On Growth/, "point 01 is the website on its own here");
 });
 
+test("/website-design follows the customer: found, then what they land on, then how it's built (Xander, 5 Dec 2026)", () => {
+    assert.deepEqual(h2s(design), ["Built to be found.", "What every site carries.", "From a few answers to a live site.", "Before you ask."]);
+    // The homepage's searches open "Built to be found.", word for word.
+    const found = design.slice(design.indexOf("Built to be"), design.indexOf("What every site"));
+    assert.ok(found.indexOf("<SearchesBand />") > 0 && found.indexOf("<SearchesBand />") < found.indexOf("<SearchResult />"), "the searches open Built to be found");
+    says(searchesBand, [
+        "What they're searching for",
+        "Your site is built to be found for searches like these.",
+        "Your services and your towns get their own pages, and your customers' questions get straight answers, all written from what you tell us.",
+    ], "the searches");
+    assert.match(searchesBand, /SEARCHES_FIRST, SEARCHES_NEXT/);
+    assert.doesNotMatch(searchesBand, /perMonth|a month/, "no counts outside the trade pages");
+});
+
+test("every search the moved bands show is a real, sourced one", async () => {
+    const { SEARCHES_FIRST, SEARCHES_NEXT, ASKED_FIRST, ASKED_NEXT } = await import("../app/data/home-find-out.ts");
+    const sourced = new Set([
+        ...HVAC_SEARCHES.map((s) => s.search),
+        ...Object.values(TRADE_SEARCHES).flatMap((t) => t.searches.map((s) => s.search)),
+    ]);
+    for (const s of [...SEARCHES_FIRST, ...SEARCHES_NEXT]) assert.ok(sourced.has(s.text), `not from a sourced list: ${s.text}`);
+    assert.equal(SEARCHES_FIRST.length, 6);
+    assert.deepEqual(ASKED_FIRST.map((q) => q.text), ["Can someone come today?", "Do you work in my town?", "Do you have a maintenance plan?"]);
+    assert.ok(ASKED_NEXT.length > 0);
+});
+
 test("every search on /website-design is a sourced one, under a made-up business", () => {
     const sourced = new Set([
         ...HVAC_SEARCHES.map((s) => s.search),
@@ -199,8 +231,23 @@ test("/ai-receptionist: the owner's phone rings first, and no line names one tra
         "Call our demo line and decide for yourself. That's why it's there. We'd rather you hear it than take our word for it.",
         "Plans with the AI receptionist start at ${RECEPTIONIST_PLAN.monthlyPrice} a month, website included. Month to month, no contract.",
     ], "/ai-receptionist");
-    // "On a roof" came out (Xander, 24 Nov 2026: nothing that names one trade).
-    assert.doesNotMatch(copy(receptionist), /roof|lawn|HVAC|plumb|detailing|attic/i);
+    // "On a roof" came out (Xander, 24 Nov 2026: nothing that names one trade). The one exception is
+    // the line that came over from the homepage on 5 Dec 2026, which names HVAC to point at its page.
+    const hvacLine = 'What counts as urgent depends on the trade. <Link href="/hvac">See how it handles an HVAC call.</Link>';
+    assert.ok(prose(receptionist).includes(hvacLine), "the HVAC line is missing");
+    assert.doesNotMatch(copy(receptionist).replace(hvacLine, ""), /roof|lawn|HVAC|plumb|detailing|attic/i);
+    // The callers' questions open "It asks what you'd ask.", before the example calls and the HVAC line.
+    const asks = receptionist.indexOf("It asks what");
+    assert.ok(asks < receptionist.indexOf("<AskedBand />"), "the questions sit in It asks what you'd ask");
+    assert.ok(receptionist.indexOf("<AskedBand />") < receptionist.indexOf('className="svc-log"'), "the questions come before the calls");
+    assert.ok(receptionist.indexOf('className="svc-log"') < receptionist.indexOf('className="hp-urgent-link"'), "the HVAC line follows the calls");
+    says(askedBand, [
+        "What they're asking on calls",
+        "Your receptionist is built to answer the questions you'd normally answer yourself.",
+        "Then it takes their details and leaves the money and the job to you.",
+    ], "the questions");
+    // /faq's answer links to the table by this id.
+    assert.match(receptionist, /<section id="never" className="svc-sec/);
     // The phone's step must come before the receptionist's.
     const shown = copy(receptionist);
     assert.ok(shown.indexOf("Your phone rings first") < shown.indexOf("No answer"));
@@ -222,7 +269,14 @@ test("/crm: the inbox, the text to your phone, and /pricing's Growth lines", () 
     ], "/crm");
     // The sample people are the portal tour's no-trade set, so no single trade shows.
     assert.match(crm, /TRADE_SAMPLES\.other/);
-    says(read("app/components/services/LeadPhone.tsx"), ["Your phone"], "the phone");
+    // The inbox under "Every lead lands in one place." is the homepage's moving one (Xander, 5 Dec
+    // 2026), opening on the same no-trade people as the board, then turning through the trades.
+    assert.match(crm, /<LeadLands startOn="other" \/>/);
+    assert.ok(crm.indexOf("in one place.") < crm.indexOf("<LeadLands"), "the inbox sits under its heading");
+    says(lands, ["Your phone", "Example leads. Example text.", "Wants a callback", "Web inquiry", "Needs you"], "the moving inbox");
+    for (const t of ["HVAC", "Plumbing", "Roofing", "Lawn care", "Pressure washing", "Detailing"]) assert.ok(lands.includes(`label: "${t}"`), t);
+    assert.match(lands, /TRADE_SAMPLES/, "the inbox's leads are the portal tour's sample leads");
+    assert.match(lands, /useState\(startOn \? -1 : 0\)/, "a starting sample presses no tab");
 });
 
 test("/orlando: Florida in the intro and the data only; no in-person offer; three real town pages", () => {
