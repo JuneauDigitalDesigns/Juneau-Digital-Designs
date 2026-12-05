@@ -33,4 +33,5 @@ export const CONTACT = {
 export const PROFILES = [
     { kind: "google", name: "Google", href: "https://share.google/ZvdenHpUf72HhHG74", icon: "/profiles/google.webp", width: 94, height: 96 },
     { kind: "facebook", name: "Facebook", href: "https://www.facebook.com/profile.php?id=61597061243520", icon: "/profiles/facebook.webp", width: 96, height: 96 },
+    { kind: "instagram", name: "Instagram", href: "https://www.instagram.com/juneaudigitaldesigns/", icon: "/profiles/instagram.png", width: 96, height: 96 },
 ] as const;
