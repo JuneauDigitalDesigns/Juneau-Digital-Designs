@@ -385,6 +385,60 @@ const PROGRAM_ONE: Section[] = [
         ),
     },
     {
+        heading: "What this looks like in your portal after you sign up",
+        content: (
+            <>
+                <p style={{ marginBottom: 14 }}>
+                    Once you have signed up, you can manage your Call Alerts directly
+                    from your client portal. If you no longer want to receive text
+                    notifications about incoming calls, you can switch SMS alerts off
+                    at any time. If you change your mind, you can turn them back on
+                    whenever you like.
+                </p>
+
+                <figure
+                    style={{
+                        margin: "0 0 14px",
+                        padding: 10,
+                        background: "var(--surface)",
+                        border: "1px solid var(--rule)",
+                        borderRadius: 10,
+                    }}
+                >
+                    <img
+                        src="/sms-terms/portal_sms.png"
+                        alt="Client portal settings showing the option to enable or disable SMS call alerts."
+                        loading="lazy"
+                        style={{
+                            width: "100%",
+                            height: "auto",
+                            borderRadius: 6,
+                            display: "block",
+                        }}
+                    />
+                    <figcaption
+                        style={{
+                            marginTop: 8,
+                            fontSize: 13,
+                            lineHeight: 1.5,
+                            color: "var(--fg-2)",
+                        }}
+                    >
+                        Your portal settings let you turn SMS Call Alerts on or off
+                        whenever you choose.
+                    </figcaption>
+                </figure>
+
+                <p>
+                    Turning off SMS alerts does not affect your AI receptionist,
+                    incoming call handling, or call history. Calls will continue to
+                    be logged in your client portal even when text notifications
+                    are disabled.
+                </p>
+            </>
+        ),
+    },
+    {
         heading: "How to stop the messages",
         content: (
             <>
