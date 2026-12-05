@@ -86,17 +86,26 @@ export default function SearchResult() {
                     <SvcIcon name="search" />
                     <span>{s.search}</span>
                 </div>
-                <div className={`svc-serp-body${swapping ? " swap" : ""}`}>
-                    <span className="svc-serp-u">yourbusinessco.com › {s.slug}</span>
-                    <span className="svc-serp-t">{s.title}</span>
-                    <span className="svc-serp-d">{s.desc}</span>
+                {/* Every result sits in the same cell and only the shown one is visible, so the card
+                    is always as tall as the longest and never resizes as the trades turn (Xander,
+                    5 Dec 2026: it jumped going from lawn care to pressure washing). */}
+                <div className={`svc-serp-stack${swapping ? " swap" : ""}`}>
+                    {FOUND_SEARCHES.map((r, i) => (
+                        <div key={r.trade} className="svc-serp-body" aria-hidden={i === shown ? undefined : true} data-on={i === shown || undefined}>
+                            <span className="svc-serp-u">yourbusinessco.com › {r.slug}</span>
+                            {/* The pins sit at the end of the title (1, a page title) and of the
+                                description (2, a description), and move with each result's length. */}
+                            <span className="svc-serp-t">
+                                {r.title}
+                                <span className="svc-pin" aria-hidden="true">1</span>
+                            </span>
+                            <span className="svc-serp-d">
+                                {r.desc}
+                                <span className="svc-pin" aria-hidden="true">2</span>
+                            </span>
+                        </div>
+                    ))}
                 </div>
-                <span className="svc-pin" style={{ top: 122 }} aria-hidden="true">
-                    1
-                </span>
-                <span className="svc-pin" style={{ top: 168 }} aria-hidden="true">
-                    2
-                </span>
             </div>
             <p className="svc-eg" style={{ marginTop: 12 }}>
                 <span className="svc-tag">Example</span> A made-up business. Not a promise about where anyone ranks.

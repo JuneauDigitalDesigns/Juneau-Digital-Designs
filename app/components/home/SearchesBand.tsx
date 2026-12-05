@@ -10,7 +10,8 @@ import { SEARCHES_FIRST, SEARCHES_NEXT, SEARCH_HOLDS } from "@/app/data/home-fin
  *
  * It was the first half of the homepage's "What your customers are trying to find out." (approved
  * 19 Nov 2026). On 5 Dec 2026 Xander moved it to /website-design, where it opens "Built to be
- * found." (https://claude.ai/artifact/Pu7ux3CrQFkTcNA4LMPWsC). Its words came over unchanged.
+ * found." (https://claude.ai/artifact/Pu7ux3CrQFkTcNA4LMPWsC). Its words came over unchanged. Its closing
+ * lines now head the next section of that page, "It shows up where they search.".
  */
 export default function SearchesBand() {
     const searches = useRotation(SEARCHES_FIRST, SEARCHES_NEXT, SEARCH_HOLDS, 1800, 760);
@@ -39,13 +40,6 @@ export default function SearchesBand() {
                     </li>
                 ))}
             </ul>
-            <div className="hp-beat">
-                <p className="hp-beat-lead">Your site is built to be found for searches like these.</p>
-                <p className="hp-m-cut">
-                    Your services and your towns get their own pages, and your customers&apos; questions get straight
-                    answers, all written from what you tell us.
-                </p>
-            </div>
         </div>
     );
 }

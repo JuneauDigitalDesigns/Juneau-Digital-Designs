@@ -10,7 +10,8 @@ import { ASKED_FIRST, ASKED_HOLDS, ASKED_NEXT } from "@/app/data/home-find-out";
  *
  * It was the second half of the homepage's "What your customers are trying to find out." (approved
  * 19 Nov 2026). On 5 Dec 2026 Xander moved it to /ai-receptionist, where it opens "It asks what
- * you'd ask." (https://claude.ai/artifact/Pu7ux3CrQFkTcNA4LMPWsC). Its words came over unchanged.
+ * you'd ask." (https://claude.ai/artifact/Pu7ux3CrQFkTcNA4LMPWsC). Its words came over unchanged. Its closing
+ * lines now head the next section of that page, "Your receptionist is built to answer…".
  */
 export default function AskedBand() {
     const asked = useRotation(ASKED_FIRST, ASKED_NEXT, ASKED_HOLDS, 2600, 1500);
@@ -40,10 +41,6 @@ export default function AskedBand() {
                     </li>
                 ))}
             </ul>
-            <div className="hp-beat">
-                <p className="hp-beat-lead">Your receptionist is built to answer the questions you&apos;d normally answer yourself.</p>
-                <p className="hp-m-cut">Then it takes their details and leaves the money and the job to you.</p>
-            </div>
         </div>
     );
 }
