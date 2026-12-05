@@ -4060,6 +4060,15 @@ a.portal-cell:hover, button.portal-cell:hover { background: var(--surface); }
 /* The footer's wordmark keeps its shape: 64px tall where the column has room, smaller (never
    squashed) where it doesn't. */
 .footer-brand { display: block; width: auto; height: auto; max-height: 64px; max-width: 100%; }
+/* On a phone the footer is one column, centred, wordmark included, and the wordmark comes down to
+   44px (Xander, 5 Dec 2026). */
+@media (max-width: 639px) {
+  .footer-grid { text-align: center; }
+  .footer-grid ul { align-items: center; }
+  .footer-profiles { justify-content: center; }
+  .footer-brand { max-height: 44px; }
+  .footer-bar { flex-direction: column; align-items: center; text-align: center; }
+}
 /* The pages sit on the right, beside the two buttons, and leave the left to the brand (Xander,
    24 Nov 2026). They were centred in the bar until then. */
 .nav-links {
@@ -6479,12 +6488,14 @@ a.portal-cell:hover, button.portal-cell:hover { background: var(--surface); }
 .svc-serp { position: relative; background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 18px 20px 20px; font-family: Arial, Helvetica, sans-serif; display: grid; gap: 6px; box-shadow: 0 30px 50px -34px var(--svc-shadow); }
 .svc-serp-q { display: flex; align-items: center; gap: 10px; border: 1px solid #dadce0; border-radius: 999px; padding: 9px 16px; font-size: 15px; color: #202124; margin-bottom: 10px; }
 .svc-serp-q .svc-ic { color: #9aa0a6; }
-.svc-serp-body { display: grid; gap: 6px; transition: opacity 0.3s ease; }
-.svc-serp-body.swap { opacity: 0; }
+.svc-serp-stack { display: grid; transition: opacity 0.3s ease; }
+.svc-serp-stack.swap { opacity: 0; }
+.svc-serp-body { grid-area: 1 / 1; display: grid; align-content: start; gap: 6px; visibility: hidden; }
+.svc-serp-body[data-on] { visibility: visible; }
 .svc-serp-u { font-size: 13px; color: #3c4043; }
 .svc-serp-t { font-size: 20px; line-height: 1.3; color: #1a0dab; }
 .svc-serp-d { font-size: 14px; line-height: 1.55; color: #4d5156; }
-.svc-pin { position: absolute; right: -12px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-2); color: var(--on-accent-2); font-family: var(--font-display); font-weight: 800; font-size: 15px; box-shadow: 0 0 0 4px var(--bg); }
+.svc-pin { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: 8px; vertical-align: 0.1em; border-radius: 50%; line-height: 1; background: var(--accent-2); color: var(--on-accent-2); font-family: var(--font-display); font-weight: 800; font-size: 13px; }
 .svc-under { display: grid; border-top: 2px solid var(--fg); }
 .svc-under li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding-block: 14px; border-bottom: 1px solid var(--wash-rule); align-items: baseline; }
 .svc-under b { font-family: var(--font-display); font-weight: 800; font-size: 20px; line-height: 1; color: var(--accent-2); }
@@ -7862,40 +7873,92 @@ a.portal-cell:hover, button.portal-cell:hover { background: var(--surface); }
   .rf-m-cut { display: none !important; }
 }
 
-/* ── The three service teasers (Xander, 5 Dec 2026) ─────────────────────────────────────────────
-   Each a step of the loop above it: words on one side, one small picture from the customer's side
-   on the other, the sides swapping each time. A phone stacks them, words first. */
-.hp-tz-sec { background: linear-gradient(180deg, var(--bg) 0%, var(--wash) 12%, var(--wash) 88%, var(--bg) 100%); }
-.hp-tz-list { display: grid; gap: clamp(72px, 9vw, 140px); }
-.hp-tz { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 88px); align-items: center; }
+/* 3 · The three service teasers. On a wide screen each one fills the screen as you scroll to it,
+   and its type and visual grow with the window (Xander, 5 Dec 2026). On a phone everything is
+   centred. No card behind any visual: each sits on the page. */
+.hp-tz-sec { background: linear-gradient(180deg, var(--bg) 0%, var(--wash) 8%, var(--wash) 92%, var(--bg) 100%); }
+.hp-tz-list { display: grid; max-width: 1600px; margin: 0 auto; padding: clamp(24px, 4vh, 64px) clamp(18px, 5vw, 104px); }
+.hp-tz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5.5vw, 120px); align-items: center; min-height: max(560px, calc(100svh - 80px)); padding: clamp(32px, 5vh, 72px) 0; }
 .hp-tz-flip .hp-tz-copy { order: 2; }
-.hp-tz-copy { display: grid; justify-items: start; gap: 18px; min-width: 0; }
-.hp-tz-copy .home-display { margin: 0; max-width: 14ch; font-size: clamp(32px, 4.4vw, 64px); }
-.hp-tz-step { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; font-family: var(--font-mono); font-size: 12px; font-weight: 500; line-height: 1.4; letter-spacing: 0.13em; text-transform: uppercase; color: var(--fg-2); }
-.hp-tz-step b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-2); color: var(--on-accent-2); font-weight: 600; letter-spacing: 0; }
+.hp-tz-copy { display: grid; justify-items: start; gap: clamp(18px, 1.6vw, 30px); min-width: 0; }
+.hp-tz-copy .home-display { margin: 0; max-width: 14ch; font-size: clamp(38px, 4.8vw, 90px); }
+.hp-tz-step { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; font-family: var(--font-mono); font-size: clamp(12px, 0.85vw, 14px); font-weight: 500; line-height: 1.4; letter-spacing: 0.13em; text-transform: uppercase; color: var(--fg-2); }
+.hp-tz-step b { display: inline-grid; place-items: center; width: clamp(26px, 1.75vw, 30px); height: clamp(26px, 1.75vw, 30px); border-radius: 50%; background: var(--accent-2); color: var(--on-accent-2); font-weight: 600; letter-spacing: 0; }
 .hp-tz-step b ~ b { margin-left: 6px; }
-.hp-tz-lede { margin: 0; max-width: 40ch; font-size: clamp(17px, 1.45vw, 21px); line-height: 1.55; color: var(--fg-2); }
-.hp-tz-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.hp-tz-tags li { padding: 6px 12px; border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--bg); font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--fg); }
-.hp-tz-acts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 24px; margin: 6px 0 0; }
-.hp-tz-go { font-size: clamp(17px, 1.4vw, 19px); font-weight: 700; color: var(--accent-2); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.hp-tz-lede { margin: 0; max-width: 36ch; font-size: clamp(17px, 1.4vw, 24px); line-height: 1.5; color: var(--fg-2); }
+.hp-tz-acts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 28px; margin: 6px 0 0; }
+.hp-tz-go { font-size: clamp(17px, 1.25vw, 21px); font-weight: 700; color: var(--accent-2); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .hp-tz-go:hover { color: var(--fg); }
-.hp-tz-demo { font-size: 16px; font-weight: 600; color: var(--fg-2); }
+.hp-tz-demo { font-size: clamp(16px, 1.05vw, 18px); font-weight: 600; color: var(--fg-2); }
 .hp-tz-demo:hover { color: var(--accent-2); }
-.hp-tz-art { display: grid; justify-items: start; gap: 14px; min-width: 0; padding: clamp(24px, 3vw, 40px); border: 1px solid var(--rule); border-radius: 18px; background: var(--bg); }
+.hp-tz-art { display: grid; justify-items: start; align-content: center; gap: clamp(16px, 1.4vw, 26px); min-width: 0; }
+.hp-tz-art .hp-eg { margin: 0; font-size: clamp(11px, 0.85vw, 14px); }
+/* Website: one search bar, centred in its half, changing from search to search. */
+.hp-tz-find { justify-items: center; text-align: center; }
+.hp-tz-q { display: grid; justify-items: center; transition: opacity 0.42s ease, transform 0.42s ease; }
+.hp-tz-q.out { opacity: 0; transform: translateY(6px); }
+.hp-tz-find .hp-q { gap: 0.55em; padding: 0.68em 1.25em 0.68em 0.95em; border-radius: 2em; font-size: clamp(21px, 2.5vw, 42px); }
+.hp-tz-find .hp-q .hp-ic { font-size: 0.85em; }
+.hp-tz-find .hp-tag { margin: clamp(12px, 1vw, 18px) 0 0; font-size: clamp(10.5px, 0.8vw, 14px); }
+/* Receptionist: whoever is speaking is lit; who just spoke goes grey. */
+.hp-tz-call { gap: clamp(22px, 2vw, 40px); min-height: clamp(320px, 27vw, 480px); transition: opacity 0.48s ease; }
+.hp-tz-call.is-out { opacity: 0; }
+.hp-tz-said { margin: 0; color: var(--fg-3); transition: color 0.4s ease, opacity 0.5s ease, transform 0.5s ease; }
+.hp-tz-said .hp-who { font-size: clamp(11px, 0.8vw, 13px); }
+.hp-tz-said .hp-wave { height: clamp(22px, 1.5vw, 28px); }
+.hp-tz-said blockquote { margin: 0.45em 0 0; max-width: 24ch; font-size: clamp(20px, 2.05vw, 36px); font-weight: 600; line-height: 1.28; color: var(--fg-3); transition: color 0.4s ease; }
+.hp-tz-r { margin-left: 9%; }
+.hp-tz-call.is-ask .hp-tz-c, .hp-tz-call.is-answer .hp-tz-r { color: var(--accent-2); }
+.hp-tz-call.is-ask .hp-tz-c blockquote, .hp-tz-call.is-answer .hp-tz-r blockquote { color: var(--fg); }
+.hp-tz-call.is-ask .hp-tz-r { opacity: 0; transform: translateY(10px); }
+/* Nothing slips: each piece, an arrow pointing at it, and where it lands. The two pieces are drawn
+   at a fixed size, so they are zoomed up with the window as a whole. */
+.hp-tz-land { gap: 18px; }
+.hp-tz:has(.hp-tz-land) { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+.hp-tz-lands { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; width: 100%; }
+.hp-tz-where { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 18px; font-weight: 700; line-height: 1.25; white-space: nowrap; color: var(--fg); }
+.hp-tz-arrow { flex: none; width: 28px; height: 10px; color: var(--accent-2); }
 .hp-tz-inbox { width: 100%; }
-.hp-tz-sms { justify-self: end; width: min(100%, 320px); }
+.hp-tz-sms { justify-self: stretch; width: auto; }
+@media (min-width: 1280px) { .hp-tz-land { zoom: 1.1; } }
+@media (min-width: 1700px) { .hp-tz-land { zoom: 1.2; } }
 @media (max-width: 800px) {
-  .hp-tz { grid-template-columns: minmax(0, 1fr); }
+  .hp-tz, .hp-tz:has(.hp-tz-land) { grid-template-columns: minmax(0, 1fr); gap: 36px; min-height: 0; padding: 56px 0; }
   .hp-tz-flip .hp-tz-copy { order: 0; }
-  .hp-tz-sms { justify-self: stretch; width: auto; }
+  .hp-tz-copy { justify-items: center; text-align: center; }
+  .hp-tz-copy .home-display { max-width: none; }
+  .hp-tz-step { justify-content: center; }
+  .hp-tz-acts { flex-direction: column; align-items: center; gap: 12px; }
+  .hp-tz-art { justify-items: center; text-align: center; }
+  .hp-tz-call { width: 100%; min-height: 360px; align-content: start; }
+  .hp-tz-r { margin-left: 0; }
+  .hp-tz-said .hp-voice { justify-content: center; }
+  .hp-tz-said blockquote { margin-inline: auto; }
+  /* A phone has no room beside them: each label sits centred above its piece, with its arrow under
+     the words pointing down at it. */
+  .hp-tz-lands { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; }
+  .hp-tz-where { order: -1; flex-direction: column-reverse; gap: 6px; font-size: 17px; }
+  .hp-tz-arrow { transform: rotate(-90deg); margin: 9px 0; }
+  .hp-tz-inbox, .hp-tz-sms { justify-self: stretch; text-align: left; }
 }
 
 /* The homepage's two bands, now opening a section on /website-design and /ai-receptionist: no rule
    and no gap above them, since the section head sits there instead. */
+/* .svc-page zeroes every p's margin; the HVAC line under the calls keeps its own. */
+.svc-page .hp-urgent-link { margin: clamp(40px, 5vw, 60px) auto 0; text-align: center; }
 .hp-band.hp-band-open { margin-top: clamp(28px, 3.4vw, 44px); padding-top: 0; border-top: 0; }
 /* .svc-page zeroes every ul's margin, which pressed the first line into the heading. */
 .svc-page .hp-sky { margin-top: clamp(26px, 3.4vw, 44px); }
+/* Each slot is as tall as its longest line can get, so the page never shifts as the lines change
+   (Xander, 5 Dec 2026). Measured at every width from 801px up: 152px at most for a search on three
+   columns, 118px on two, 137px for a question. A phone's slots already hold their longest. */
+@media (min-width: 801px) {
+  .hp-sky > li { height: 158px; }
+  .hp-said > li { min-height: 0; height: 172px; }
+}
+@media (min-width: 801px) and (max-width: 1100px) {
+  .hp-sky > li { height: 124px; }
+}
 .svc-page .hp-said { margin-top: clamp(28px, 3.6vw, 48px); }
 /* The moving inbox on /crm, under that page's own heading. */
 .hp-land-bare .hp-tabs { margin-top: clamp(20px, 2.4vw, 32px); }

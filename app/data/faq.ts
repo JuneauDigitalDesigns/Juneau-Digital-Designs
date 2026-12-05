@@ -151,7 +151,7 @@ const CANT_ANSWER: FaqEntry = {
 const NEVER_DOES: FaqEntry = {
     q: "What won't the receptionist do?",
     a: "It never quotes a price, books a time or promises an arrival, says it's a person, or guesses about your business. Each time, it tells the caller the team will follow up, and the question comes to you.",
-    link: { href: "/ai-receptionist#never", label: "See exactly what it says instead." },
+    link: { href: "/ai-receptionist#answers", label: "See exactly what it says instead." },
 };
 
 const WRITE_CONTENT: FaqEntry = {

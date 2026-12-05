@@ -30,13 +30,16 @@ Object.assign(process.env, {
 });
 
 const { callBriefBodyV2 } = await import("../app/lib/call-brief.ts");
-const { SEARCHES_FIRST } = await import("../app/data/home-find-out.ts");
+const { SEARCHES_FIRST, SEARCHES_NEXT } = await import("../app/data/home-find-out.ts");
+const { RECEPTIONIST_CALLS } = await import("../app/data/receptionist-calls.ts");
 const { TRADE_SEARCHES } = await import("../app/data/trade-searches.ts");
 const { HVAC_SEARCHES } = await import("../app/data/hvac-searches.ts");
 
 const read = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), "utf8");
 const home = read("app/components/home/homepageclient.tsx");
 const teasers = read("app/components/home/ServiceTeasers.tsx");
+const teaserSearch = read("app/components/home/TeaserSearch.tsx");
+const teaserCall = read("app/components/home/TeaserCall.tsx");
 const calc = read("app/components/home/YearCalculator.tsx");
 const hero = read("app/components/home/HeroForm.tsx");
 const loop = read("app/components/home/TheLoop.tsx");
@@ -200,24 +203,17 @@ test("3 · the three teasers: each a step of the loop, each sending people to it
             "<b>1</b> We build your website",
             'A website that makes the <span className="home-em">phone ring.</span>',
             "You answer a few questions. I write it, build it and host it.",
-            '"Built to be found", "Your number, everywhere", "Your services and towns, page by page"',
-            "What they're searching for",
             "See how your website works →",
             "<b>2</b> Our AI receptionist answers",
             'Then someone <span className="home-em">picks up.</span>',
             "When you can't get to the phone, it answers, 24/7. It asks the questions you'd ask, then puts the lead in your portal.",
-            '"English or Spanish", "Never quotes a price", "Says it\'s a virtual assistant"',
-            "A roofing call",
-            "Caller asks",
-            '"What would it cost to replace the roof on a ranch house?"',
-            "Receptionist answers",
-            '"I don\'t have pricing in front of me. The team will go over everything with you before any work starts."',
             "See how it handles a call →",
             "Or call the demo: {DEMO_TEL_DISPLAY}",
             "<b>3</b> You win more customers <b>4</b> More customers, more reviews",
             'And <span className="home-em">nothing slips.</span>',
             "Every call and web inquiry lands in your portal, and you get a text the moment a new one arrives.",
-            '"One inbox", "A text when a lead lands", "Lead to Won, on Pro and up", "Review requests, on Growth"',
+            "Lands in your portal",
+            "Lands on your phone",
             "Example lead. Example text.",
             "See your portal →",
         ],
@@ -243,8 +239,30 @@ test("3 · the three teasers: each a step of the loop, each sending people to it
         ...HVAC_SEARCHES.map((s) => s.search),
         ...Object.values(TRADE_SEARCHES).flatMap((t) => t.searches.map((s) => s.search)),
     ]);
-    assert.match(teasers, /const SEARCH = SEARCHES_FIRST\[0\]/);
-    assert.ok(sourced.has(SEARCHES_FIRST[0].text), SEARCHES_FIRST[0].text);
+    for (const s of [...SEARCHES_FIRST, ...SEARCHES_NEXT]) assert.ok(sourced.has(s.text), s.text);
+});
+
+test("3 · the teasers' visuals: no cards, no pills, and each one moves (Xander, 5 Dec 2026)", () => {
+    // The pills came off all three.
+    assert.doesNotMatch(teasers, /hp-tz-tags|<Tags\b/);
+    assert.doesNotMatch(css, /\.hp-tz-tags/);
+    // No card behind a visual.
+    const art = css.match(/\.hp-tz-art \{[^}]*\}/)[0];
+    assert.doesNotMatch(art, /border|background/);
+    // Website: one search bar, changing through the sourced searches.
+    assert.ok(teasers.includes("<TeaserSearch />"));
+    says(teaserSearch, ["What they're searching for"], "TeaserSearch");
+    assert.match(teaserSearch, /const ALL = \[\.\.\.SEARCHES_FIRST, \.\.\.SEARCHES_NEXT\]/);
+    // Receptionist: /ai-receptionist's own calls, the caller first, then the answer.
+    assert.ok(teasers.includes("<TeaserCall />"));
+    says(teaserCall, ["Caller asks", "Receptionist answers"], "TeaserCall");
+    assert.match(teaserCall, /RECEPTIONIST_CALLS/);
+    assert.match(read("app/ai-receptionist/page.tsx"), /RECEPTIONIST_CALLS/);
+    const run = teaserCall.slice(teaserCall.indexOf("const run"));
+    assert.ok(run.indexOf('setPhase("ask")') < run.indexOf('setPhase("answer")'), "the caller speaks first");
+    for (const c of RECEPTIONIST_CALLS) assert.doesNotMatch(c.caller + c.receptionist, /roof|lawn|HVAC|plumb|detailing|attic/i);
+    // Nothing slips: each piece says where it lands, portal first.
+    assert.ok(teasers.indexOf("Lands in your portal") < teasers.indexOf("Lands on your phone"));
 });
 
 test("the sections that explained the whole system are off the homepage (Xander, 5 Dec 2026)", () => {

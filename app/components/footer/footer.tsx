@@ -25,7 +25,7 @@ export default function Footer() {
                     24 Nov 2026). One column on a phone, two on a tablet, six from 1024px. The short
                     lists are narrower and Contact wider, so the email address fits on one line
                     instead of breaking mid-word. */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.25fr_0.7fr_1fr_0.7fr_0.85fr_1.45fr] gap-9">
+                <div className="footer-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.25fr_0.7fr_1fr_0.7fr_0.85fr_1.45fr] gap-9">
                     {/* Col 1 — brand */}
                     <div>
                         {/* The wordmark alone, transparent (Xander, 24 Nov 2026). */}
@@ -110,6 +110,7 @@ export default function Footer() {
 
                 {/* Copyright bar */}
                 <div
+                    className="footer-bar"
                     style={{
                         marginTop: 56,
                         paddingTop: 22,

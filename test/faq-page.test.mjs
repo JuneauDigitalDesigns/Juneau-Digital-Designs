@@ -71,7 +71,7 @@ test("the footer links to /faq and to /terms as the Terms of Service", () => {
   assert.match(footer, /href="\/terms"[^>]*>Terms of Service</);
 });
 
-test("the homepage's never/instead is one /faq answer that links to the table (Xander, 5 Dec 2026)", () => {
+test("the homepage's never/instead is one /faq answer that links to the example calls (Xander, 5 Dec 2026)", () => {
   const group = FAQ_GROUPS.find((g) => g.label === "The receptionist");
   const qs = group.entries.map((e) => e.q);
   const at = qs.indexOf("What won't the receptionist do?");
@@ -81,7 +81,7 @@ test("the homepage's never/instead is one /faq answer that links to the table (X
     entry.a,
     "It never quotes a price, books a time or promises an arrival, says it's a person, or guesses about your business. Each time, it tells the caller the team will follow up, and the question comes to you.",
   );
-  assert.deepEqual(entry.link, { href: "/ai-receptionist#never", label: "See exactly what it says instead." });
+  assert.deepEqual(entry.link, { href: "/ai-receptionist#answers", label: "See exactly what it says instead." });
   assert.match(readFileSync(root("app/faq/page.tsx"), "utf8"), /item\.link &&/, "/faq prints the link");
-  assert.match(readFileSync(root("app/ai-receptionist/page.tsx"), "utf8"), /id="never"/, "the link has somewhere to land");
+  assert.match(readFileSync(root("app/ai-receptionist/page.tsx"), "utf8"), /id="answers"/, "the link has somewhere to land");
 });

@@ -61,6 +61,7 @@ const search = read("app/components/services/SearchResult.tsx");
 const towns = read("app/components/services/TownPages.tsx");
 const searchesBand = read("app/components/home/SearchesBand.tsx");
 const askedBand = read("app/components/home/AskedBand.tsx");
+const calls = read("app/data/receptionist-calls.ts");
 const lands = read("app/components/home/LeadLands.tsx");
 
 /** The <h2> headings of a page, in order, tags stripped. */
@@ -161,15 +162,23 @@ test("/website-design says what was approved", () => {
 });
 
 test("/website-design follows the customer: found, then what they land on, then how it's built (Xander, 5 Dec 2026)", () => {
-    assert.deepEqual(h2s(design), ["Built to be found.", "What every site carries.", "From a few answers to a live site.", "Before you ask."]);
-    // The homepage's searches open "Built to be found.", word for word.
-    const found = design.slice(design.indexOf("Built to be"), design.indexOf("What every site"));
-    assert.ok(found.indexOf("<SearchesBand />") > 0 && found.indexOf("<SearchesBand />") < found.indexOf("<SearchResult />"), "the searches open Built to be found");
-    says(searchesBand, [
-        "What they're searching for",
-        "Your site is built to be found for searches like these.",
-        "Your services and your towns get their own pages, and your customers' questions get straight answers, all written from what you tell us.",
-    ], "the searches");
+    assert.deepEqual(h2s(design), [
+        "Built to be found.",
+        "It shows up where they search.",
+        "What every site carries.",
+        "From a few answers to a live site.",
+        "Before you ask.",
+    ]);
+    // The homepage's searches close "Built to be found.", word for word; their closing lines are the
+    // lede of the next section, over the search result (Xander, 5 Dec 2026, as on /ai-receptionist).
+    const at = (s) => design.indexOf(s);
+    assert.ok(at("Built to be") < at("<SearchesBand />") && at("<SearchesBand />") < at('<section id="found"'), "the searches sit in Built to be found");
+    assert.ok(at('<section id="found"') < at("<SearchResult />") && at("<SearchResult />") < at("What every site"), "the result sits under It shows up where they search");
+    says(searchesBand, ["What they're searching for"], "the searches");
+    says(design, [
+        'It shows up where <span className="svc-em">they search.</span>',
+        "Your site is built to be found for searches like these. Your services and your towns get their own pages, and your customers' questions get straight answers, all written from what you tell us.",
+    ], "/website-design");
     assert.match(searchesBand, /SEARCHES_FIRST, SEARCHES_NEXT/);
     assert.doesNotMatch(searchesBand, /perMonth|a month/, "no counts outside the trade pages");
 });
@@ -223,11 +232,8 @@ test("/ai-receptionist: the owner's phone rings first, and no line names one tra
         "On another call, or asleep.",
         "Only then, the AI receptionist answers",
         "It never answers before you do. 24/7, in English or in Spanish.",
-        "A price question",
-        "Can you give me a rough idea what this would cost?",
-        "A scheduling question",
-        "I'm actually a virtual assistant. I work with the team to make sure your request gets to the right person fast.",
-        "Says it's a virtual assistant, straight away, whenever it's asked.",
+        'It answers what <span className="svc-em">you\'d answer.</span>',
+        "Your receptionist is built to answer the questions you'd normally answer yourself. Then it takes their details and leaves the money and the job to you.",
         "Call our demo line and decide for yourself. That's why it's there. We'd rather you hear it than take our word for it.",
         "Plans with the AI receptionist start at ${RECEPTIONIST_PLAN.monthlyPrice} a month, website included. Month to month, no contract.",
     ], "/ai-receptionist");
@@ -241,13 +247,21 @@ test("/ai-receptionist: the owner's phone rings first, and no line names one tra
     assert.ok(asks < receptionist.indexOf("<AskedBand />"), "the questions sit in It asks what you'd ask");
     assert.ok(receptionist.indexOf("<AskedBand />") < receptionist.indexOf('className="svc-log"'), "the questions come before the calls");
     assert.ok(receptionist.indexOf('className="svc-log"') < receptionist.indexOf('className="hp-urgent-link"'), "the HVAC line follows the calls");
-    says(askedBand, [
-        "What they're asking on calls",
-        "Your receptionist is built to answer the questions you'd normally answer yourself.",
-        "Then it takes their details and leaves the money and the job to you.",
-    ], "the questions");
-    // /faq's answer links to the table by this id.
-    assert.match(receptionist, /<section id="never" className="svc-sec/);
+    says(askedBand, ["What they're asking on calls"], "the questions");
+    says(calls, [
+        "A price question",
+        "Can you give me a rough idea what this would cost?",
+        "A scheduling question",
+        "I'm actually a virtual assistant. I work with the team to make sure your request gets to the right person fast.",
+    ], "the example calls");
+    assert.doesNotMatch(calls, /roof|lawn|HVAC|plumb|detailing|attic/i);
+    // "What it will never do." is gone (Xander, 5 Dec 2026): the calls above it already showed it.
+    // The band's closing line is now the heading of the calls' own section, which /faq links to.
+    assert.doesNotMatch(copy(receptionist), /never do/);
+    assert.doesNotMatch(receptionist, /id="never"/);
+    assert.match(receptionist, /<section id="answers" className="svc-sec/);
+    assert.ok(receptionist.indexOf("<AskedBand />") < receptionist.indexOf('<section id="answers"'), "the answers follow the questions");
+    assert.ok(receptionist.indexOf('<section id="answers"') < receptionist.indexOf('className="svc-log"'), "the calls sit under the answers heading");
     // The phone's step must come before the receptionist's.
     const shown = copy(receptionist);
     assert.ok(shown.indexOf("Your phone rings first") < shown.indexOf("No answer"));

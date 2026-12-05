@@ -28,6 +28,11 @@ export const metadata: Metadata = pageMetadata("/website-design", WEBSITE_DESIGN
  * only then does how it gets built matter. So "Built to be found." comes first, opened by the
  * homepage's searches ("What they're searching for", moved here word for word), then "What every
  * site carries.", then the timeline, then the questions.
+ *
+ * Later on 5 Dec 2026 Xander gave the searches' closing lines a section of their own, as on
+ * /ai-receptionist: "It shows up where they search." (a draft heading, pending his word-for-word
+ * sign-off), with those lines as its lede, over the search result and the five technical points.
+ * The sections after it swapped wash and plain so they still alternate.
  */
 export default function WebsiteDesignPage() {
     return (
@@ -71,6 +76,19 @@ export default function WebsiteDesignPage() {
                         </p>
                     </div>
                     <SearchesBand />
+                </div>
+            </section>
+
+            <section id="found" className="svc-sec svc-wash svc-gut">
+                <div className="svc-inner">
+                    <div className="svc-head svc-head-c">
+                        <h2 className="svc-h2">
+                            It shows up where <span className="svc-em">they search.</span>
+                        </h2>
+                        <p className="svc-lede">
+                            Your site is built to be found for searches like these. Your services and your towns get their own pages, and your customers&apos; questions get straight answers, all written from what you tell us.
+                        </p>
+                    </div>
                     <div className="svc-found">
                         <SearchResult />
                         <div>
@@ -91,7 +109,7 @@ export default function WebsiteDesignPage() {
                 </div>
             </section>
 
-            <section className="svc-sec svc-wash svc-gut">
+            <section className="svc-sec svc-gut">
                 <div className="svc-inner">
                     <div className="svc-head">
                         <h2 className="svc-h2">
@@ -103,7 +121,7 @@ export default function WebsiteDesignPage() {
                 </div>
             </section>
 
-            <section className="svc-sec svc-gut">
+            <section className="svc-sec svc-wash svc-gut">
                 <div className="svc-inner">
                     <div className="svc-head svc-head-c">
                         <h2 className="svc-h2">
@@ -139,7 +157,7 @@ export default function WebsiteDesignPage() {
                 </div>
             </section>
 
-            <section className="svc-sec svc-wash svc-gut">
+            <section className="svc-sec svc-gut">
                 <div className="svc-inner">
                     <div className="svc-head svc-head-c">
                         <h2 className="svc-h2">
@@ -161,7 +179,7 @@ export default function WebsiteDesignPage() {
                 </div>
             </section>
 
-            <section className="svc-sec svc-gut">
+            <section className="svc-sec svc-wash svc-gut">
                 <div className="svc-inner">
                     <ServiceClose
                         price={<>Websites start at ${WEBSITE_PLAN.monthlyPrice} a month. Month to month, no contract.</>}

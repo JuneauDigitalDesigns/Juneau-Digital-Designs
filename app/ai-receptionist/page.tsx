@@ -6,6 +6,7 @@ import ServiceRail from "@/app/components/services/ServiceRail";
 import SvcIcon, { Wave } from "@/app/components/services/SvcIcon";
 import AskedBand from "@/app/components/home/AskedBand";
 import { DEMO_TEL, DEMO_TEL_DISPLAY } from "@/app/data/demo-line";
+import { RECEPTIONIST_CALLS } from "@/app/data/receptionist-calls";
 import { RECEPTIONIST_PLAN } from "@/app/lib/service-prices";
 import { AI_RECEPTIONIST_DESCRIPTION, AI_RECEPTIONIST_TITLE, aiReceptionistJsonLd, pageMetadata } from "@/app/lib/site-seo";
 
@@ -20,8 +21,8 @@ export const metadata: Metadata = pageMetadata("/ai-receptionist", AI_RECEPTIONI
  *
  * The hero is the route a call takes, and it gives the owner the first chance: their phone rings,
  * "No answer", and only then does the receptionist pick up (Xander, round 2). No line names one
- * trade (round 3): the calls are labelled by what the caller wants. The receptionist's answers and
- * the never/instead rules are its real script's, as on the homepage. The price is the cheapest plan
+ * trade (round 3): the calls are labelled by what the caller wants. The receptionist's answers are
+ * its real script's, as on the homepage. The price is the cheapest plan
  * with the receptionist, never the website-only plan's.
  *
  * 5 Dec 2026 (Xander, from the wireframe https://claude.ai/artifact/Pu7ux3CrQFkTcNA4LMPWsC): the
@@ -30,44 +31,15 @@ export const metadata: Metadata = pageMetadata("/ai-receptionist", AI_RECEPTIONI
  * own example calls were these three, so they folded in here; the one line this page lacked came
  * with them, under the calls: "What counts as urgent depends on the trade.", linking to /hvac. It is
  * the one place the page names a trade, and it does so to point at that trade's own page. The
- * questions name several trades and say so, as /website-design's searches do. "What it will never
- * do." has an id, `never`, for /faq's answer to link to.
+ * questions name several trades and say so, as /website-design's searches do. 
+ *
+ * Later on 5 Dec 2026 Xander dropped "What it will never do.": the calls right above it already
+ * showed it. Its place went to the band's own closing lines, now the lede of a section of
+ * their own, "It answers what you'd answer." (a draft heading, pending Xander's word-for-word
+ * sign-off), which heads the example calls, `id="answers"`, the one /faq's answer links to. The calls
+ * live in `receptionist-calls.ts`, shared with the homepage's receptionist teaser.
  */
-const CALLS: { of: string; caller: string; receptionist: string; bars: number; phoneCut?: boolean }[] = [
-    {
-        of: "A price question",
-        caller: "Can you give me a rough idea what this would cost?",
-        receptionist: "I don't have pricing in front of me. The team will go over everything with you before any work starts.",
-        bars: 7,
-    },
-    {
-        of: "A scheduling question",
-        caller: "We're hosting on Saturday. Can you get someone out tomorrow?",
-        receptionist: "I don't have the schedule in front of me, but someone from the team will reach out shortly and get that locked in for you.",
-        bars: 5,
-        phoneCut: true,
-    },
-    {
-        of: "Any call",
-        caller: "Wait, am I talking to a real person?",
-        receptionist: "I'm actually a virtual assistant. I work with the team to make sure your request gets to the right person fast.",
-        bars: 5,
-    },
-];
-
-/** The script's hard rules, each over what it does instead. Word for word as the homepage and /hvac. */
-const NEVER: { never: string; instead: string }[] = [
-    { never: "Quote a price", instead: "Tells the caller the team goes over the cost before any work starts." },
-    {
-        never: "Book a time or promise an arrival",
-        instead: "Takes their details and says someone from the team will call to schedule. That holds in an emergency too.",
-    },
-    { never: "Say it's a person", instead: "Says it's a virtual assistant, straight away, whenever it's asked." },
-    {
-        never: "Guess about your business",
-        instead: "Says the team will follow up with the right answer, and passes the question to you.",
-    },
-];
+const CALLS = RECEPTIONIST_CALLS;
 
 export default function AiReceptionistPage() {
     return (
@@ -155,6 +127,19 @@ export default function AiReceptionistPage() {
                         </p>
                     </div>
                     <AskedBand />
+                </div>
+            </section>
+
+            <section id="answers" className="svc-sec svc-gut">
+                <div className="svc-inner">
+                    <div className="svc-head svc-head-c">
+                        <h2 className="svc-h2">
+                            It answers what <span className="svc-em">you&apos;d answer.</span>
+                        </h2>
+                        <p className="svc-lede">
+                            Your receptionist is built to answer the questions you&apos;d normally answer yourself. Then it takes their details and leaves the money and the job to you.
+                        </p>
+                    </div>
                     {/* Drawn as voices, never as chat bubbles: it talks, it doesn't text. */}
                     <div className="svc-log">
                         {CALLS.map((c) => (
@@ -185,37 +170,6 @@ export default function AiReceptionistPage() {
                     <p className="hp-urgent-link">
                         What counts as urgent depends on the trade. <Link href="/hvac">See how it handles an HVAC call.</Link>
                     </p>
-                </div>
-            </section>
-
-            <section id="never" className="svc-sec svc-gut">
-                <div className="svc-inner">
-                    <div className="svc-head svc-head-c">
-                        <h2 className="svc-h2">
-                            What it will <span className="svc-em">never do.</span>
-                        </h2>
-                    </div>
-                    <div className="svc-rules">
-                        {NEVER.map((r) => (
-                            <div key={r.never} className="svc-rule">
-                                <p className="svc-rule-no">
-                                    <span className="svc-m">
-                                        <SvcIcon name="x" />
-                                    </span>
-                                    {r.never}
-                                </p>
-                                <p className="svc-rule-yes">
-                                    <span className="svc-m">
-                                        <SvcIcon name="check" />
-                                    </span>
-                                    <span>
-                                        <small>Instead</small>
-                                        {r.instead}
-                                    </span>
-                                </p>
-                            </div>
-                        ))}
-                    </div>
                 </div>
             </section>
 
