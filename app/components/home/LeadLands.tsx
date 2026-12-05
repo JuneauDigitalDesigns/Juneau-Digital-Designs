@@ -6,15 +6,22 @@ import { DEMO_LEAD } from "@/app/data/portal-demo";
 import { TRADE_SAMPLES, type SampleTrade } from "@/app/data/trade-samples";
 
 /**
- * 6 · "And nothing slips." Replaces the homepage portal demo (Xander, 19 Nov 2026: show the
- * outcome, not a walkthrough). Approved from the homepage mockup, rounds 1-3.
+ * The inbox and "Your phone" from the homepage's "And nothing slips." (approved from the homepage
+ * mockup, rounds 1-3, 19 Nov 2026, in place of the portal demo: "show the outcome, not a
+ * walkthrough"). On 5 Dec 2026 Xander moved it to /crm (https://claude.ai/artifact/Pu7ux3CrQFkTcNA4LMPWsC),
+ * where it replaces the still inbox in "Every lead lands in one place." The page keeps its own
+ * heading and lede, and says further down which plan gets what, so neither came with it.
  *
  * One inbox, drawn the way the portal draws a row, turning through the six trades every few
  * seconds; a click on a trade holds it. Its leads are the portal tour's sample leads
- * (`trade-samples.ts`), so a plumber sees plumbing leads. Beside it, "Your phone": the top of a
- * handset with the text the owner gets, which buzzes each time a lead lands. The text is the first
- * two lines of the real post-call text (`callBriefBodyV2`), cut off as a phone cuts a preview;
- * `test/homepage.test.mjs` holds it to that builder, so it can never read nicer than the real one.
+ * (`trade-samples.ts`), so a plumber sees plumbing leads. `startOn` shows another sample first with
+ * no tab pressed: /crm starts on its own no-trade business, so the inbox opens on the people the
+ * page's board already showed, then turns to the trades.
+ *
+ * Beside it, "Your phone": the top of a handset with the text the owner gets, which buzzes each time
+ * a lead lands. The text is the first two lines of the real post-call text (`callBriefBodyV2`), cut
+ * off as a phone cuts a preview; `test/homepage.test.mjs` holds it to that builder (the homepage's portal teaser shows the same text), so it can
+ * never read nicer than the real one.
  */
 
 export const TEXT_PREVIEW = { title: "New call lead in your portal", line: `Name: ${DEMO_LEAD.name}` };
@@ -31,9 +38,10 @@ const TRADES: { id: SampleTrade; label: string }[] = [
 const TURN_MS = 4800;
 const SWAP_MS = 360;
 
-export default function LeadLands() {
-    const [picked, setPicked] = useState(0);
-    const [shown, setShown] = useState(0);
+export default function LeadLands({ startOn }: { startOn?: SampleTrade } = {}) {
+    /* -1 while it shows a starting sample no tab stands for; the first turn then goes to HVAC. */
+    const [picked, setPicked] = useState(startOn ? -1 : 0);
+    const [shown, setShown] = useState<SampleTrade>(startOn ?? TRADES[0].id);
     const [swapping, setSwapping] = useState(false);
     /* Bumped each time a lead lands: it re-keys the first row and the phone, which replays the
        row's arrival flash and the phone's buzz. 0 on load, so the phone starts still. */
@@ -47,7 +55,7 @@ export default function LeadLands() {
         setSwapping(true);
         clearTimeout(swapTimer.current);
         swapTimer.current = window.setTimeout(() => {
-            setShown(i);
+            setShown(TRADES[i].id);
             setSwapping(false);
             setLanded((n) => n + 1);
         }, SWAP_MS);
@@ -67,23 +75,11 @@ export default function LeadLands() {
         return () => clearTimeout(t);
     }, [picked]);
 
-    const sample = TRADE_SAMPLES[TRADES[shown].id];
+    const sample = TRADE_SAMPLES[shown];
     const [carol, jim] = sample.inbox;
 
-    return (
-        <section>
-            <div className="hp-wrap">
-                <div className="home-head">
-                    <h2 className="home-display">
-                        And <span className="home-em">nothing slips.</span>
-                    </h2>
-                    <div className="home-head-copy">
-                        <p className="home-lede">
-                            Every call and web inquiry lands in your portal, and you get a text the moment a new one arrives.
-                        </p>
-                    </div>
-                </div>
-
+    const body = (
+            <>
                 <div className="hp-tabs" role="group" aria-label="Show the inbox for a trade">
                     {TRADES.map((t, i) => (
                         <button
@@ -181,10 +177,8 @@ export default function LeadLands() {
                     </div>
                 </div>
                 <p className="hp-eg hp-land-cap">Example leads. Example text.</p>
-                <p className="hp-plans-line">
-                    Every plan gets the inbox. <strong>Pro adds the pipeline. Growth adds the calendar, the texting and the reviews: the part a team would do.</strong>
-                </p>
-            </div>
-        </section>
+            </>
     );
+
+    return <div className="hp-land-bare">{body}</div>;
 }

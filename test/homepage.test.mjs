@@ -4,9 +4,12 @@
  * what should be on the homepage in the end." Every sentence is pinned, so a change of wording
  * fails here and goes back to him first.
  *
- * Also held here: every search on the page is a sourced one; the text shown on "Your phone" is the
- * real post-call text, cut where a phone cuts it; every Get Started on the site goes to /contact;
- * and the hero form sends to the thank-you page that counts the lead.
+ * On 5 Dec 2026 the sections that explained the whole system moved to the service pages and /faq,
+ * and three short teasers took their place (https://claude.ai/artifact/Pu7ux3CrQFkTcNA4LMPWsC).
+ * `test/service-pages.test.mjs` now holds the moved sections where they landed.
+ *
+ * Also held here: the teaser's search is a sourced one; every Get Started on the site goes to
+ * /contact; and the hero form sends to the thank-you page that counts the lead.
  *
  * Source-level, as there is no browser in this suite. Run: `npm test`
  */
@@ -27,14 +30,13 @@ Object.assign(process.env, {
 });
 
 const { callBriefBodyV2 } = await import("../app/lib/call-brief.ts");
-const { SEARCHES_FIRST, SEARCHES_NEXT, ASKED_FIRST, ASKED_NEXT } = await import("../app/data/home-find-out.ts");
+const { SEARCHES_FIRST } = await import("../app/data/home-find-out.ts");
 const { TRADE_SEARCHES } = await import("../app/data/trade-searches.ts");
 const { HVAC_SEARCHES } = await import("../app/data/hvac-searches.ts");
 
 const read = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), "utf8");
 const home = read("app/components/home/homepageclient.tsx");
-const findOut = read("app/components/home/FindOut.tsx");
-const lands = read("app/components/home/LeadLands.tsx");
+const teasers = read("app/components/home/ServiceTeasers.tsx");
 const calc = read("app/components/home/YearCalculator.tsx");
 const hero = read("app/components/home/HeroForm.tsx");
 const loop = read("app/components/home/TheLoop.tsx");
@@ -62,37 +64,30 @@ function headings(src) {
 }
 
 test("the page runs in the approved order", () => {
-    const order = ["<Hero />", "<TheLoop />", "<FindOut />", "<WebsiteSection />", "<ReceptionistSection />", "<LeadLands />", "<YearCalculator />", "<FeaturedSites", "<ClosingSection />"];
+    const order = ["<Hero />", "<TheLoop />", "<ServiceTeasers />", "<YearCalculator />", "<FeaturedSites", "<ClosingSection />"];
     const at = order.map((tag) => home.indexOf(tag, home.indexOf("export default function HomePageClient")));
     for (const [i, n] of at.entries()) assert.ok(n > 0, `${order[i]} is missing`);
     assert.deepEqual([...at].sort((a, b) => a - b), at, "sections out of order");
 });
 
 test("every section heading keeps its exact words and its coral close", () => {
-    const all = [...headings(home), ...headings(loop), ...headings(findOut), ...headings(lands), ...headings(calc)];
+    const all = [...headings(home), ...headings(loop), ...headings(teasers), ...headings(calc)];
     for (const h of [
         "A website that makes the phone ring.",
         "Then someone picks up.",
-        "What it will never do.",
-        "What it does instead.",
+        "And nothing slips.",
         "Every plan starts here.",
         "Every piece feeds the next.",
-        "What your customers are trying to find out.",
-        "What they're searching for",
-        "What they're asking on calls",
-        "And nothing slips.",
         "How much are your missed calls worth?",
     ])
         assert.ok(all.includes(h), `heading missing: ${h}`);
     for (const [src, em] of [
-        [home, "phone ring."],
-        [home, "picks up."],
-        [home, "never do."],
+        [teasers, "phone ring."],
+        [teasers, "picks up."],
+        [teasers, "nothing slips."],
         [home, "starts here."],
         [home, "Run like a team."],
         [loop, "feeds the next."],
-        [findOut, "find out."],
-        [lands, "nothing slips."],
         [calc, "missed calls"],
     ])
         assert.ok(src.includes(`<span className="home-em">${em}</span>`), `coral close missing: ${em}`);
@@ -193,145 +188,69 @@ test("1 · the whole hero form fits a laptop's first screen (Xander, 28 Nov 2026
 test("1 · the h1 names the service, and is the page's only one (Xander, 24 Nov 2026, option C)", () => {
     const h1s = [...home.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => prose(m[1].replace(/<[^>]+>/g, "")).trim());
     assert.deepEqual(h1s, ["Website design and AI receptionist for local service businesses."]);
-    for (const f of [findOut, lands, calc, hero]) assert.doesNotMatch(f, /<h1\b/, "the homepage has exactly one h1");
+    for (const f of [loop, teasers, calc, hero]) assert.doesNotMatch(f, /<h1\b/, "the homepage has exactly one h1");
     // The three beats are the h1's eyebrow now, set above it, not a heading of their own.
     assert.ok(home.indexOf('className="hp-beats"') < home.indexOf('className="hp-h1"'), "the beats sit above the h1");
 });
 
-test("2 · what customers are trying to find out", () => {
+test("3 · the three teasers: each a step of the loop, each sending people to its page (Xander, 5 Dec 2026)", () => {
     says(
-        findOut,
+        teasers,
         [
-            "Someone who needs a job done isn't browsing. They have a short list of questions, and they call the company that answers them.",
-            "Your site is built to be found for searches like these.",
-            "Your services and your towns get their own pages, and your customers' questions get straight answers, all written from what you tell us.",
-            "Your receptionist is built to answer the questions you'd normally answer yourself.",
-            "Then it takes their details and leaves the money and the job to you.",
-        ],
-        "find out",
-    );
-    assert.deepEqual(
-        ASKED_FIRST.map((q) => q.text),
-        ["Can someone come today?", "Do you work in my town?", "Do you have a maintenance plan?"],
-    );
-    assert.deepEqual(
-        ASKED_NEXT.slice(0, 6).map((q) => q.text),
-        [
-            "Is a soft wash safe for shingles?",
-            "Would polishing take those scratches out?",
-            "Could those brown patches be grubs?",
-            "Why is my shower pressure so low?",
-            "Is that a repair or a replacement?",
-            "Can I get a quote this week?",
-        ],
-    );
-    assert.equal(SEARCHES_FIRST.length, 6);
-    assert.equal(ASKED_FIRST.length, 3);
-});
-
-test("every search on the homepage is a real, sourced one, and no count is printed", () => {
-    const sourced = new Set([
-        ...HVAC_SEARCHES.map((s) => s.search),
-        ...Object.values(TRADE_SEARCHES).flatMap((t) => t.searches.map((s) => s.search)),
-    ]);
-    for (const s of [...SEARCHES_FIRST, ...SEARCHES_NEXT]) assert.ok(sourced.has(s.text), `not from a sourced list: ${s.text}`);
-    for (const t of Object.values(TRADE_SEARCHES)) assert.match(t.url, /^https:\/\//, t.source);
-    // Counts are for the trade pages (Xander, 19 Nov 2026).
-    assert.doesNotMatch(findOut, /perMonth|a month/);
-});
-
-test("3 · the website, in /hvac's six points, the brands line cut", () => {
-    says(
-        home,
-        [
-            "You answer a few questions. We write it, build it and host it. After that, there's nothing for you to do.",
-            "Below is what your site could look like",
-            "A form on the first screen",
-            "Name and phone number, nothing else to fill in. On Growth, the receptionist calls them back within about a minute.",
-            "Your number, everywhere",
-            "In the header, on the first screen and in the footer. On a phone, one tap calls you.",
-            "Your services, page by page",
-            "A service gets its own page when you've told us enough to fill one.",
-            "The towns you work in",
-            "Listed on the site, with a page for a town when there's something real to say about it.",
-            "Proof that's yours",
-            "Photos from your real jobs and your business, your reviews, your certifications. We don't write reviews, and a section with nothing real in it stays off your site.",
-            "Your customers' questions",
-            "Answered in your words, from what you tell us.",
-            "Swipe · six in all",
-            "A demo site, with sample details.",
-            "Visit site",
-            "Under all of it: page titles and descriptions, a sitemap, structured data, and fast pages that work on phones.",
-        ],
-        "the website section",
-    );
-    assert.doesNotMatch(home, /the brands you install/, "cut by Xander for the homepage");
-    for (const img of ["site-form", "site-number", "site-services", "site-towns", "site-proof", "site-questions"])
-        assert.ok(existsSync(fileURLToPath(new URL(`../public/home/${img}.webp`, import.meta.url))), img);
-});
-
-test("4 · the receptionist: named first, three example calls, the surprise-charges clause cut", () => {
-    const text = prose(home);
-    assert.ok(text.indexOf("The AI receptionist") < text.indexOf("Then someone"), "named before the page calls it 'it'");
-    says(
-        home,
-        [
-            "It asks the questions you'd ask, in English or in Spanish. It captures the lead's name, number and what the job is. Then the lead goes straight into your portal, and you get a text saying it's there.",
-            "Example calls",
+            "<b>1</b> We build your website",
+            'A website that makes the <span className="home-em">phone ring.</span>',
+            "You answer a few questions. I write it, build it and host it.",
+            '"Built to be found", "Your number, everywhere", "Your services and towns, page by page"',
+            "What they're searching for",
+            "See how your website works →",
+            "<b>2</b> Our AI receptionist answers",
+            'Then someone <span className="home-em">picks up.</span>',
+            "When you can't get to the phone, it answers, 24/7. It asks the questions you'd ask, then puts the lead in your portal.",
+            '"English or Spanish", "Never quotes a price", "Says it\'s a virtual assistant"',
             "A roofing call",
-            "What would it cost to replace the roof on a ranch house?",
-            "I don't have pricing in front of me. The team will go over everything with you before any work starts.",
-            "A lawn care call",
-            "We're hosting on Saturday. Can you get someone out tomorrow?",
-            "I don't have the schedule in front of me, but someone from the team will reach out shortly and get that locked in for you.",
-            "Any call",
-            "Wait, am I talking to a real person?",
-            "I'm actually a virtual assistant. I work with the team to make sure your request gets to the right person fast.",
             "Caller asks",
+            '"What would it cost to replace the roof on a ranch house?"',
             "Receptionist answers",
-            'What counts as urgent depends on the trade. <Link href="/hvac">See how it handles an HVAC call.</Link>',
-        ],
-        "the receptionist",
-    );
-    assert.doesNotMatch(home, /surprise charges/, "cut by Xander");
-});
-
-test("5 · never / instead, word for word as /hvac", () => {
-    says(
-        home,
-        [
-            'never: "Quote a price", instead: "Tells the caller the team goes over the cost before any work starts."',
-            'never: "Book a time or promise an arrival"',
-            'instead: "Takes their details and says someone from the team will call to schedule. That holds in an emergency too."',
-            'never: "Say it\'s a person", instead: "Says it\'s a virtual assistant, straight away, whenever it\'s asked."',
-            'never: "Guess about your business"',
-            'instead: "Says the team will follow up with the right answer, and passes the question to you."',
-        ],
-        "never / instead",
-    );
-});
-
-test("6 · where the lead lands, and the text on 'Your phone' is the real one", () => {
-    says(
-        lands,
-        [
+            '"I don\'t have pricing in front of me. The team will go over everything with you before any work starts."',
+            "See how it handles a call →",
+            "Or call the demo: {DEMO_TEL_DISPLAY}",
+            "<b>3</b> You win more customers <b>4</b> More customers, more reviews",
+            'And <span className="home-em">nothing slips.</span>',
             "Every call and web inquiry lands in your portal, and you get a text the moment a new one arrives.",
-            "Your phone",
-            "Example leads. Example text.",
-            "Every plan gets the inbox. <strong>Pro adds the pipeline. Growth adds the calendar, the texting and the reviews: the part a team would do.</strong>",
-            "Wants a callback",
-            "Web inquiry",
-            "Needs you",
+            '"One inbox", "A text when a lead lands", "Lead to Won, on Pro and up", "Review requests, on Growth"',
+            "Example lead. Example text.",
+            "See your portal →",
         ],
-        "where the lead lands",
+        "the teasers",
     );
-    for (const t of ["HVAC", "Plumbing", "Roofing", "Lawn care", "Pressure washing", "Detailing"]) assert.ok(lands.includes(`label: "${t}"`), t);
-    // The phone shows the first two lines of the real post-call text, so it can never read nicer.
+    // Each sends people to its own page, in the loop's order.
+    const at = ['href="/website-design"', 'href="/ai-receptionist"', 'href="/crm"'].map((h) => teasers.indexOf(h));
+    for (const n of at) assert.ok(n > 0, "a teaser lost its link");
+    assert.deepEqual([...at].sort((a, b) => a - b), at, "the teasers are out of the loop's order");
+    // The step names are the loop's own words, so the loop reads as their contents.
+    for (const step of ["We build your website", "Our AI receptionist answers", "You win more customers", "More customers, more reviews"])
+        assert.ok(loop.includes(step) && teasers.includes(step), step);
+    // The text in the teaser (and on /crm's phone) is the first two lines of the real post-call
+    // text, so it can never read nicer than the real one.
+    assert.match(teasers, /TEXT_PREVIEW\.title[\s\S]*TEXT_PREVIEW\.line/);
+    const lands = read("app/components/home/LeadLands.tsx");
     const real = callBriefBodyV2({ callerName: "Dave Kowalski", priority: "emergency" }, null).split("\n");
     assert.equal(real[0], "New call lead in your portal");
     assert.match(lands, /title: "New call lead in your portal", line: `Name: \$\{DEMO_LEAD\.name\}`/);
     assert.equal(real[1], "Name: Dave Kowalski");
-    assert.match(lands, /TRADE_SAMPLES/, "the inbox's leads are the portal tour's sample leads");
+    // The search is a sourced one.
+    const sourced = new Set([
+        ...HVAC_SEARCHES.map((s) => s.search),
+        ...Object.values(TRADE_SEARCHES).flatMap((t) => t.searches.map((s) => s.search)),
+    ]);
+    assert.match(teasers, /const SEARCH = SEARCHES_FIRST\[0\]/);
+    assert.ok(sourced.has(SEARCHES_FIRST[0].text), SEARCHES_FIRST[0].text);
+});
+
+test("the sections that explained the whole system are off the homepage (Xander, 5 Dec 2026)", () => {
+    for (const gone of ["<FindOut", "<WebsiteSection", "<ReceptionistSection", "<LeadLands", "What it will never do", "Swipe · six in all"])
+        assert.ok(!home.includes(gone), `still on the homepage: ${gone}`);
+    assert.ok(!existsSync(fileURLToPath(new URL("../app/components/home/FindOut.tsx", import.meta.url))), "FindOut came back");
 });
 
 test("7 · the calculator is 'the year', with today's sum and words", () => {
@@ -403,7 +322,7 @@ test("every Get Started on the site goes to /contact, and the drawer is gone", (
 });
 
 test("no state is named on the homepage (Xander, 19 Nov 2026)", () => {
-    for (const src of [home, loop, findOut, lands, calc, hero, read("app/data/home-find-out.ts")])
+    for (const src of [home, loop, teasers, calc, hero, read("app/data/home-find-out.ts")])
         assert.doesNotMatch(src, /Florida|Georgia|Alabama/);
 });
 

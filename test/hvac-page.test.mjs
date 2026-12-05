@@ -165,7 +165,8 @@ test("the website section shows the real HVAC demo and its six points", () => {
         "the website section",
     );
     assert.equal(DEMO_SITE_URL, "https://e2etestgrowth.vercel.app");
-    assert.match(read("app/components/home/homepageclient.tsx"), /import \{ DEMO_SITE_URL \} from "@\/app\/data\/demo-site"/);
+    // The homepage's six points (and its link to the demo) moved off it on 5 Dec 2026; /hvac still links it.
+    assert.match(page, /import \{ DEMO_SITE_URL \} from "@\/app\/data\/demo-site"/);
 });
 
 test("the searches are the real ones, with their published monthly counts and source", () => {

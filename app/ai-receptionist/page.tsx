@@ -4,6 +4,7 @@ import JsonLd from "@/app/components/JsonLd";
 import ServiceClose from "@/app/components/services/ServiceClose";
 import ServiceRail from "@/app/components/services/ServiceRail";
 import SvcIcon, { Wave } from "@/app/components/services/SvcIcon";
+import AskedBand from "@/app/components/home/AskedBand";
 import { DEMO_TEL, DEMO_TEL_DISPLAY } from "@/app/data/demo-line";
 import { RECEPTIONIST_PLAN } from "@/app/lib/service-prices";
 import { AI_RECEPTIONIST_DESCRIPTION, AI_RECEPTIONIST_TITLE, aiReceptionistJsonLd, pageMetadata } from "@/app/lib/site-seo";
@@ -22,6 +23,15 @@ export const metadata: Metadata = pageMetadata("/ai-receptionist", AI_RECEPTIONI
  * trade (round 3): the calls are labelled by what the caller wants. The receptionist's answers and
  * the never/instead rules are its real script's, as on the homepage. The price is the cheapest plan
  * with the receptionist, never the website-only plan's.
+ *
+ * 5 Dec 2026 (Xander, from the wireframe https://claude.ai/artifact/Pu7ux3CrQFkTcNA4LMPWsC): the
+ * homepage's spoken questions ("What they're asking on calls", word for word) now open "It asks
+ * what you'd ask.", so the caller's side comes first and the example calls answer it. The homepage's
+ * own example calls were these three, so they folded in here; the one line this page lacked came
+ * with them, under the calls: "What counts as urgent depends on the trade.", linking to /hvac. It is
+ * the one place the page names a trade, and it does so to point at that trade's own page. The
+ * questions name several trades and say so, as /website-design's searches do. "What it will never
+ * do." has an id, `never`, for /faq's answer to link to.
  */
 const CALLS: { of: string; caller: string; receptionist: string; bars: number; phoneCut?: boolean }[] = [
     {
@@ -144,6 +154,7 @@ export default function AiReceptionistPage() {
                             It asks the questions you&apos;d ask, in English or in Spanish. It captures the lead&apos;s name, number and what the job is. Then the lead goes straight into your portal, and you get a text saying it&apos;s there.
                         </p>
                     </div>
+                    <AskedBand />
                     {/* Drawn as voices, never as chat bubbles: it talks, it doesn't text. */}
                     <div className="svc-log">
                         {CALLS.map((c) => (
@@ -171,10 +182,13 @@ export default function AiReceptionistPage() {
                             </div>
                         ))}
                     </div>
+                    <p className="hp-urgent-link">
+                        What counts as urgent depends on the trade. <Link href="/hvac">See how it handles an HVAC call.</Link>
+                    </p>
                 </div>
             </section>
 
-            <section className="svc-sec svc-gut">
+            <section id="never" className="svc-sec svc-gut">
                 <div className="svc-inner">
                     <div className="svc-head svc-head-c">
                         <h2 className="svc-h2">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { faqJsonLd, pageMetadata } from "@/app/lib/site-seo";
 import { FAQ_GROUPS } from "@/app/data/faq";
 import PageAsk from "@/app/components/PageAsk";
@@ -40,6 +41,13 @@ export default function FaqPage() {
                                     {(Array.isArray(item.a) ? item.a : [item.a]).map((para, i) => (
                                         <p key={i} className="faq-entry-a">{para}</p>
                                     ))}
+                                    {item.link && (
+                                        <p className="faq-entry-a">
+                                            <Link href={item.link.href} className="faq-entry-link">
+                                                {item.link.label}
+                                            </Link>
+                                        </p>
+                                    )}
                                 </div>
                             ))}
                         </div>

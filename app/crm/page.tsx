@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import JsonLd from "@/app/components/JsonLd";
-import LeadPhone from "@/app/components/services/LeadPhone";
+import LeadLands from "@/app/components/home/LeadLands";
 import ServiceClose from "@/app/components/services/ServiceClose";
 import ServiceRail from "@/app/components/services/ServiceRail";
 import SvcIcon, { type SvcIconName } from "@/app/components/services/SvcIcon";
@@ -22,9 +22,13 @@ export const metadata: Metadata = pageMetadata("/crm", CRM_TITLE, CRM_DESCRIPTIO
  * data for a business with no trade (`TRADE_SAMPLES.other`), so no single trade is named. The
  * Growth lines are /pricing's, word for word, with their "After carrier approval" tags; if the plan
  * change moves any of them, this page follows it.
+ *
+ * 5 Dec 2026 (Xander, from the wireframe https://claude.ai/artifact/Pu7ux3CrQFkTcNA4LMPWsC): the
+ * still inbox under "Every lead lands in one place." became the homepage's moving one (its "And
+ * nothing slips." inbox and phone). It opens on the same no-trade people as the board above, then
+ * turns through the trades; a click on a trade holds it.
  */
 const SAMPLE = TRADE_SAMPLES.other;
-const [CAROL, , TAMMY] = SAMPLE.inbox;
 
 const GROWTH: { icon: SvcIconName; title: string; line: string; gated?: boolean }[] = [
     { icon: "calendar", title: "A calendar for every job", line: "Book job visits, estimates and follow-up calls against each customer, in one month view." },
@@ -99,51 +103,7 @@ export default function CrmPage() {
                             Calls the receptionist answers, and every form someone fills in on your site, go straight into your portal&apos;s inbox. The moment a new lead is added, a text goes to your phone saying it&apos;s there.
                         </p>
                     </div>
-                    <div className="svc-land">
-                        <div className="svc-inbox" role="img" aria-label="Example: three leads in the portal inbox">
-                            <div className="svc-inbox-top">
-                                <b>Inbox</b>
-                                <span>{SAMPLE.business.name}</span>
-                            </div>
-                            <div className="svc-inbox-day">TODAY</div>
-                            <div className="svc-irow unread">
-                                <span className="svc-irow-dot" />
-                                <div>
-                                    <div className="svc-r1">
-                                        <strong>{SAMPLE.lead.name}</strong>
-                                        <span className="svc-st cb">Wants a callback</span>
-                                        <time>2:13 AM</time>
-                                    </div>
-                                    <p className="svc-pv">{SAMPLE.lead.preview}</p>
-                                    <span className="svc-mini">Call · {SAMPLE.lead.duration}</span>
-                                </div>
-                            </div>
-                            <div className="svc-irow unread">
-                                <span className="svc-irow-dot" />
-                                <div>
-                                    <div className="svc-r1">
-                                        <strong>{CAROL.name}</strong>
-                                        <span className="svc-st web">Web inquiry</span>
-                                        <time>{CAROL.time}</time>
-                                    </div>
-                                    <p className="svc-pv">{CAROL.preview}</p>
-                                    <span className="svc-mini">{CAROL.tag}</span>
-                                </div>
-                            </div>
-                            <div className="svc-irow svc-m-cut">
-                                <span className="svc-irow-dot" />
-                                <div>
-                                    <div className="svc-r1">
-                                        <strong>{TAMMY.name}</strong>
-                                        <time>{TAMMY.time}</time>
-                                    </div>
-                                    <p className="svc-pv">{TAMMY.preview}</p>
-                                    <span className="svc-mini">{TAMMY.tag}</span>
-                                </div>
-                            </div>
-                        </div>
-                        <LeadPhone />
-                    </div>
+                    <LeadLands startOn="other" />
                 </div>
             </section>
 
